@@ -337,13 +337,14 @@ async function initAluno(){
   S.sessions=(d.sessoes||[]).filter(x=>x&&!pend.has(x.id)).concat([...pend].map(k=>loS.get(k)).filter(Boolean));
   S.cardio=(d.cardio||[]).map(c=>Object.assign({type:'cardio'},c)).filter(x=>!pend.has(x.id)).concat([...pend].map(k=>loC.get(k)).filter(Boolean));
   const del=new Set(fila.filter(o=>o.fn==='aluno_apagar').map(o=>o.key));S.sessions=S.sessions.filter(x=>!del.has(x.id));S.cardio=S.cardio.filter(x=>!del.has(x.id));
-  lsSave();setSync(fila.length?'off':'nuvemA');render();flushFila();
+  lsSave();setSync(fila.length?'off':'nuvemA');render();flushFila();autoFecha();
  }catch(e){setSync('off')}
 }
 async function init(){
  if(ALUNO)return initAluno();
  const loc=lsLoad();if(loc){if(loc.plan)S.plan=loc.plan;S.sessions=loc.sessions||[];S.cardio=loc.cardio||[];S.draft=loc.draft||null}
  render();
+ autoFecha();
  if(!window.claude||!window.claude.use){setSync('local');return}
  const t=setTimeout(()=>setSync('lento'),10000);
  try{
@@ -398,6 +399,13 @@ function agoraEnvia(fim){if(!ALUNO||!SUPA||!TOKEN)return;const D=S.draft;
 function saveDraft(){S.draft.upd=Date.now();put('draft',S.draft)}
 const volume=s=>(s.ex||[]).reduce((a,e)=>a+e.sets.filter(x=>x.ok).reduce((b,x)=>b+num(x.kg)*x.reps,0),0);
 const nSets=s=>(s.ex||[]).reduce((a,e)=>a+e.sets.filter(x=>x.ok).length,0);
+const PARADO=90*60000;
+function autoFecha(){const D=S.draft;if(!D||!D.ini)return false;const ult=D.upd||D.ini;if(Date.now()-ult<PARADO)return false;
+ const feitas=nSets(D);
+ if(feitas>0){const s=clone(D);delete s.ativo;s.fim=Math.max(ult,s.ini+60000);s.data=dkey(s.ini);s.met=cfg().met;s.peso=cfg().peso;s.auto=true;s.notas='Encerrado automaticamente (ficou parado mais de 90 min).';s.kcal=kSes(s);S.sessions.push(s);put(s.id,s)}
+ S.draft=null;put('draft',null);agoraEnvia(true);try{stopRest()}catch(e){}try{$('#sheet').classList.remove('on')}catch(e){}if(view==='treino')view='hoje';render();
+ toast(feitas>0?'O treino ficou aberto e parado, então foi salvo com '+feitas+' série(s) feitas.':'O treino ficou aberto sem nenhuma série feita e foi descartado.');return true}
+setInterval(autoFecha,60000);
 const totSets=s=>(s.ex||[]).reduce((a,e)=>a+e.sets.length,0);
 function bestPrev(exId,exceptId){let b=0;for(const s of S.sessions){if(s.id===exceptId)continue;const e=(s.ex||[]).find(x=>x.id===exId);if(e)for(const x of e.sets)if(x.ok&&num(x.kg))b=Math.max(b,e1rm(num(x.kg),x.reps))}return b}
 
@@ -509,7 +517,7 @@ function vPlanoAluno(){
  plano().forEach((t,ti)=>{h+=`<details class="card pt"><summary>${plate(t,48)}<div style="flex:1"><b>Treino ${esc(t.id)}</b><div class="sm mu">${esc(t.nome)} · ${t.ex.length} exercícios</div></div></summary>
   <ul class="exl">${t.ex.map(e=>`<li><span>${esc(e.nome)}<br><span class="sm mu">descanso ${mmss(e.desc)}</span></span><span class="n">${e.series}×${e.reps}</span></li>`).join('')}</ul>
   <button class="btn g" data-act="copiar" data-t="${ti}">Copiar treino</button></details>`});
- h+=`<div class="sec"><h3>Gasto calórico</h3><div class="card"><div class="row"><label class="sm mu">Seu peso (kg)<input inputmode="decimal" id="cfgp" value="${String(cfg().peso).replace('.',',')}"></label><label class="sm mu">Intensidade da musculação<select id="cfgm"><option value="3.5"${cfg().met==3.5?' selected':''}>Moderada (3,5 MET)</option><option value="5"${cfg().met==5?' selected':''}>Forte (5,0 MET)</option><option value="6"${cfg().met==6?' selected':''}>Muito forte (6,0 MET)</option></select></label></div><p class="sm mu" style="margin-bottom:0">Estimativa: MET × peso × horas. Se digitar as calorias do relógio no fim do treino, o app usa esse número.</p></div></div>`+vTema();
+ h+=`<div class="sec"><h3>Gasto calórico</h3><div class="card"><div class="row"><label class="sm mu">Seu peso (kg)<input inputmode="decimal" id="cfgp" value="${String(cfg().peso).replace('.',',')}"></label><label class="sm mu">Intensidade da musculação<select id="cfgm"><option value="3.5"${cfg().met==3.5?' selected':''}>Moderada (3,5 MET)</option><option value="5"${cfg().met==5?' selected':''}>Forte (5,0 MET)</option><option value="6"${cfg().met==6?' selected':''}>Muito forte (6,0 MET)</option></select></label></div><p class="sm mu" style="margin-bottom:0">Estimativa: MET × peso × horas. Se digitar as calorias do relógio no fim do treino, o app usa esse número.</p></div></div>`+vTema()+vAviso();
  return h;
 }
 function vPlano(){
@@ -530,7 +538,7 @@ function vPlano(){
  <p class="sm mu" style="margin-bottom:0">Estimativa: MET × peso × horas (Compêndio de Atividades Físicas). Em treinos de força com descanso longo, a maior parte do tempo é pausa, por isso o padrão é moderada. Cardio: caminhada 4,3 · esteira 3,8 · bike 5,8 · corrida 7,0 MET. Se você digitar as calorias do relógio no fim do treino, o app usa esse número no lugar da estimativa.</p></div></div>`;
  h+=`<div class="sec"><h3>Backup</h3><div class="card"><p class="sm mu" style="margin-top:0">Copie e guarde este texto (no WhatsApp ou e-mail para você mesmo). Para restaurar, cole no campo e toque em Importar.</p>
  <div class="row"><button class="btn g" data-act="exp">Copiar backup</button><button class="btn g" data-act="imp">Importar</button></div><textarea id="bk" style="margin-top:10px" placeholder="Cole aqui o backup para importar" aria-label="Backup"></textarea><p class="sm" id="bkm"></p></div>
- <button class="btn g w" style="margin-top:12px" data-act="reset">Restaurar plano original do treinador</button></div>`+vTema();
+ <button class="btn g w" style="margin-top:12px" data-act="reset">Restaurar plano original do treinador</button></div>`+vTema()+vAviso();
  return h;
 }
 
@@ -538,13 +546,22 @@ function vPlano(){
 let rest={end:0,tot:0,lb:'',alarm:false},ac=null;
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}}
 function beep(){try{if(!ac)return;[0,.3,.6].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=t===.6?1175:880;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.3,s);g.gain.exponentialRampToValueAtTime(.001,s+.25);o.start(s);o.stop(s+.28)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,120,300,120,500])}catch(e){}}
+const temNotif=()=>'Notification' in window;
+function pedirNotif(){try{if(temNotif()&&Notification.permission==='default')Notification.requestPermission().then(()=>{if(view==='plano')render()})}catch(e){}}
+function avisoFim(){try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}
+ if(!document.hidden||!temNotif()||Notification.permission!=='granted')return;
+ const t='⏱️ Descanso acabou!',o={body:'Hora da próxima série 💪',tag:'descanso',renotify:true,vibrate:[400,150,400],icon:'icone-192.png',badge:'icone-192.png'};
+ const local=()=>{try{new Notification(t,o)}catch(e){}};
+ if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(t,o)).catch(local);else local()}
+function vAviso(){if(!ALUNO)return"";if(!temNotif())return`<div class="card" style="margin-top:16px"><h3 style="font-size:22px;margin-bottom:4px">Aviso do descanso</h3><p class="sm mu" style="margin:0">No iPhone, o aviso só funciona com o app instalado na tela de início (Safari → Compartilhar → Adicionar à Tela de Início). Abra por lá e volte aqui para ativar.</p></div>`;
+ const p=Notification.permission;return`<div class="card" style="margin-top:16px"><h3 style="font-size:22px;margin-bottom:4px">Aviso do descanso</h3><p class="sm mu" style="margin-top:0">Quando o descanso acabar e você estiver em outro app, o celular mostra uma notificação e vibra.</p>${p==='granted'?'<p style="margin:0"><b>✅ Ativado neste aparelho.</b></p><button class="btn g" data-act="testnotif" style="margin-top:10px">Testar aviso (5 s)</button>':p==='denied'?'<p class="sm" style="margin:0">As notificações foram bloqueadas. Libere nas configurações do celular: <b>Ajustes → Notificações → Treino</b> (iPhone) ou toque no cadeado ao lado do endereço no Chrome (Android).</p>':'<button class="btn r" data-act="ativnotif">Ativar aviso no celular</button>'}</div>`}
 function startRest(sec,lb){rest={end:Date.now()+sec*1000,tot:sec,lb,alarm:false};$('#rest').classList.add('on');$('#rest').classList.remove('end');tick()}
 function stopRest(){rest.end=0;$('#rest').classList.remove('on','end')}
 function tick(){
  if(S.draft&&$('#elap'))$('#elap').textContent=mmss(Math.floor((Date.now()-S.draft.ini)/1000));
  if(!rest.end)return;
  const rem=Math.ceil((rest.end-Date.now())/1000);
- if(rem<=0){if(!rest.alarm){rest.alarm=true;beep();$('#rest').classList.add('end');$('#rlb').textContent='Hora da próxima série!';}$('#rtm').textContent='0:00';$('#rbar').style.width='100%';if(rem<-20)stopRest();return}
+ if(rem<=0){if(!rest.alarm){rest.alarm=true;beep();avisoFim();$('#rest').classList.add('end');$('#rlb').textContent='Hora da próxima série!';}$('#rtm').textContent='0:00';$('#rbar').style.width='100%';if(rem<-20)stopRest();return}
  $('#rtm').textContent=mmss(rem);$('#rlb').textContent=rest.lb;$('#rbar').style.width=(100-rem/rest.tot*100)+'%';
 }
 setInterval(tick,250);
@@ -574,7 +591,7 @@ async function pipToggle(){
  }catch(e){toast(ALUNO?'Seu celular não liberou a janela flutuante. Atualize o navegador ou use o app instalado na tela de início.':'A janela flutuante foi bloqueada aqui. Abra o app pelo Chrome ou Safari (fora do app do Claude) ou pelo arquivo offline.')}
 }
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.draft)wake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.draft&&!autoFecha())wake()});
 
 /* ---------- resumo ---------- */
 let rpe=0,armDiscard=false;
@@ -607,7 +624,9 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,ti=+b.dataset.t,i=+b.dataset.i;
  if(a==='tcor'){const t=temaLer();t.cor=b.dataset.c;temaSalvar(t);render();return}
- if(a==='start'){if(S.draft&&S.draft.treino!==b.dataset.t){if(b.dataset.arm!=='1'){b.dataset.arm='1';const sp=b.querySelector('span');if(sp)sp.textContent='Toque de novo: troca o treino aberto';else b.textContent='Toque de novo: descarta o treino em andamento';return}}
+ if(a==='ativnotif'){try{Notification.requestPermission().then(()=>render())}catch(e){}return}
+ if(a==='testnotif'){toast('Saia do app agora: o aviso chega em 5 segundos.');setTimeout(()=>{const h=document.hidden;if(!h){toast('⏱️ Descanso acabou! (com o app aberto, o aviso aparece aqui)');try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}}else avisoFim()},5000);return}
+ if(a==='start'){pedirNotif();if(S.draft&&S.draft.treino!==b.dataset.t){if(b.dataset.arm!=='1'){b.dataset.arm='1';const sp=b.querySelector('span');if(sp)sp.textContent='Toque de novo: troca o treino aberto';else b.textContent='Toque de novo: descarta o treino em andamento';return}}
   unlock();if(S.draft&&S.draft.treino===b.dataset.t){wake();go('treino');return}iniciar(b.dataset.t);return}
  if(a==='anam'){go('anam');return}
  if(a==='cont'){unlock();wake();go('treino');return}

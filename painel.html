@@ -270,7 +270,7 @@ function alertas(a){
  return out}
 
 /* ---------- tempo real ---------- */
-const emTreino=()=>A.filter(a=>a.ativo&&a.agora&&a.agora.ini&&a.agora_em&&Date.now()-new Date(a.agora_em).getTime()<3*3600000);
+const emTreino=()=>A.filter(a=>a.ativo&&a.agora&&a.agora.ini&&a.agora_em&&Date.now()-new Date(a.agora_em).getTime()<90*60000);
 let rtCl=null,rtOk=false,pollT=null,debT=null,novidade=false;
 function liveBadge(){const el=$('#live');if(!el)return;el.hidden=!auth;el.className='live'+(rtOk?' on':'');el.textContent=rtOk?'● Ao vivo':'Atualiza a cada 20 s'}
 function avisar(t){toast(t);try{if('Notification' in window&&Notification.permission==='granted')new Notification('Treino',{body:t,icon:'icone-192.png'})}catch(e){}}
