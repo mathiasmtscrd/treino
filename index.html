@@ -204,7 +204,9 @@ const vidOf=id=>{for(const t of plano())for(const e of t.ex)if(e.id===id)return 
 const yt=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent(n+' execução academia');
 function media(v){if(ALUNO||!v||!v.id)return'';const u='/_blob/'+encodeURIComponent(v.id);return v.t==='img'?`<img class="md" src="${u}" alt="Exemplo de execução">`:`<video class="md" src="${u}" muted loop autoplay playsinline controls></video>`}
 const SUPA=(window.SUPA_CFG&&window.SUPA_CFG.url)?window.SUPA_CFG:null;const ALUNO=!!window.SUPA_CFG;
-let TOKEN=null,semToken=false,invalido=false;
+let TOKEN=null,semToken=false,invalido=false,bloqDisp=false;
+const DISP=(()=>{try{let d=localStorage.getItem('treino_disp');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('treino_disp',d)}return d}catch(e){return 'semls-'+Math.random().toString(16).slice(2)}})();
+const DINFO=(()=>{const u=navigator.userAgent;const so=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':'Outro';const nav=/CriOS|Chrome/.test(u)&&!/Edg/.test(u)?'Chrome':/Safari/.test(u)?'Safari':/Firefox|FxiOS/.test(u)?'Firefox':/Edg/.test(u)?'Edge':'Navegador';const app=(matchMedia('(display-mode: standalone)').matches||navigator.standalone)?' · app instalado':'';const m=(u.match(/Android [\d.]+; ([^;)]+)/)||[])[1];return so+(m?' ('+m.trim()+')':'')+' · '+nav+app})();
 if(ALUNO){const q=new URLSearchParams(location.search).get('t');try{if(q)localStorage.setItem('treino_tok',q);TOKEN=q||localStorage.getItem('treino_tok')}catch(e){TOKEN=q}}
 const S={plan:clone(PLANO),sessions:[],cardio:[],draft:null,nome:'',anamPedir:false,anamBase:null};
 /* ---------- anamnese (comum ao app do aluno e ao painel) ---------- */
@@ -303,7 +305,7 @@ function filaSave(){try{localStorage.setItem(LS+'_fila',JSON.stringify(fila))}ca
 async function rpc(fn,args){const r=await fetch(SUPA.url.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key,'Content-Type':'application/json'},body:JSON.stringify(args)});const t=await r.text();if(!r.ok)throw new Error(t);return t?JSON.parse(t):null}
 function enq(op){op.args.p_token=TOKEN;if(op.fn==='aluno_cfg')fila=fila.filter(o=>o.fn!=='aluno_cfg');if(op.key)fila=fila.filter(o=>o.key!==op.key);fila.push(op);filaSave();flushFila()}
 let flBusy=false;
-async function flushFila(){if(!ALUNO||!SUPA||!TOKEN||flBusy||!fila.length)return;flBusy=true;
+async function flushFila(){if(!ALUNO||!SUPA||!TOKEN||bloqDisp||flBusy||!fila.length)return;flBusy=true;
  try{while(fila.length){try{await rpc(fila[0].fn,fila[0].args)}catch(e){if(!/não liberada|inválido|grande demais|invalid input/i.test(String(e.message)))throw e}fila.shift();filaSave()}setSync('nuvemA')}
  catch(e){setSync(navigator.onLine===false?'off':'err')}flBusy=false}
 if(ALUNO){window.addEventListener('online',flushFila);setInterval(flushFila,30000)}
@@ -324,8 +326,9 @@ async function initAluno(){
  if(!TOKEN){semToken=true;setSync('local');render();return}
  if(!SUPA){setSync('local');render();return}
  render();setSync(fila.length?'off':'load');
- try{const d=await rpc('aluno_dados',{p_token:TOKEN});
+ try{const d=await rpc('aluno_abrir',{p_token:TOKEN,p_disp:DISP,p_info:DINFO});
   if(!d){invalido=true;render();setSync('err');return}
+  if(d.bloqueado){bloqDisp=true;fila=[];filaSave();render();setSync('err');try{$('#sync').textContent='Link bloqueado'}catch(e){}return}
   S.nome=d.nome||'';S.anamPedir=!!d.anamnese_pedir&&!fila.some(o=>o.fn==='aluno_anamnese');S.anamBase=d.anamnese||null;const meu={peso:cfg().peso,met:cfg().met};
   if(d.plano&&d.plano.treinos&&d.plano.treinos.length)S.plan=d.plano;
   S.plan.cfg=Object.assign({peso:118,met:3.5},(d.plano&&d.plano.cfg)||{},d.cfg&&d.cfg.peso?d.cfg:meu);
@@ -405,7 +408,7 @@ const defs=`<svg width="0" height="0" style="position:absolute"><defs><radialGra
 function render(){
  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view?'page':'false'));
  const a=$('#app');
- a.innerHTML=defs+(view==='anam'?vAnam():view==='hoje'?vHoje():view==='treino'?vTreino():view==='hist'?vHist():vPlano());
+ a.innerHTML=defs+(bloqDisp?vHoje():view==='anam'?vAnam():view==='hoje'?vHoje():view==='treino'?vTreino():view==='hist'?vHist():vPlano());
  $('#ttl').textContent={anam:'Anamnese',hoje:'Hoje',treino:S.draft?'Treino '+S.draft.treino:'Treino',hist:'Evolução',plano:'Plano'}[view];
  if(view==='hist')drawChart();
 }
@@ -415,6 +418,7 @@ function semana(){const n=new Date();const wd=(n.getDay()+6)%7;const seg=new Dat
 function vHoje(){
  const dm=window.SUPA_CFG&&window.SUPA_CFG.demo?`<div class="card sm" style="margin-bottom:12px"><b>Demonstração do app do aluno.</b> <a href="index.html" style="color:var(--acc);font-weight:600">Voltar ao painel</a></div>`:'';
  if(semToken)return dm+`<div class="empty"><p><b>Abra o link que o seu treinador mandou.</b></p><p>Ele é pessoal e já leva você para o seu treino.</p></div>`;
+ if(bloqDisp)return`<div class="empty"><p><b>Este link já está sendo usado em outro aparelho.</b></p><p>O link de treino é pessoal. Se você trocou de celular, peça ao seu treinador para liberar este aparelho.</p></div>`;
  if(invalido)return`<div class="empty"><p><b>Este link não está mais ativo.</b></p><p>Peça um link novo ao seu treinador.</p></div>`;
  if(!plano().length)return`<div class="empty"><p>Seu treinador ainda não montou o seu treino.</p></div>`;
  const MT=S.plan.meta||5,MC=S.plan.metaCardio||150;

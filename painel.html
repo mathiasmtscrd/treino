@@ -220,12 +220,13 @@ async function api(path,opt={}){await ensure();
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',4000)}
 
 /* ---------- dados ---------- */
-let EU=null,PROFS=[],loginModo='entrar',A=[],SES=[],CAR=[],AN=[],anEdit=false,pv='hoje',sel=null,sub='resumo',dia=dkey(Date.now()),ed=null,edDirty=false,chEx=null,busca='',carregado=false;
+let DISPS=[],EU=null,PROFS=[],loginModo='entrar',A=[],SES=[],CAR=[],AN=[],anEdit=false,pv='hoje',sel=null,sub='resumo',dia=dkey(Date.now()),ed=null,edDirty=false,chEx=null,busca='',carregado=false;
 async function carregar(){
  EU=await rpcP('prof_eu');if(EU&&EU.admin){try{PROFS=await rpcP('admin_professores')||[]}catch(e){PROFS=[]}}
  if(!EU||!EU.liberado){A=[];SES=[];CAR=[];AN=[];carregado=true;return}
  const desde=new Date(Date.now()-150*DAY);
  const [a,s,c,n]=await Promise.all([api('alunos?select=*&order=nome.asc'),api('sessoes?select=id,aluno_id,treino,ini,data,dados&ini=gte.'+desde.toISOString()+'&order=ini.desc&limit=10000'),api('cardio?select=*&data=gte.'+dkey(desde)+'&limit=10000'),api('anamneses?select=*&order=criado.desc&limit=5000')]);
+ try{DISPS=await api('aluno_dispositivos?select=*&order=ultimo.desc')||[]}catch(e){DISPS=[]}
  AN=(n||[]).sort((x,y)=>new Date(y.criado)-new Date(x.criado));A=a||[];SES=(s||[]).map(x=>Object.assign({},x.dados,{aluno_id:x.aluno_id}));CAR=c||[];carregado=true;
 }
 const aById=id=>A.find(a=>a.id===id);
@@ -247,8 +248,13 @@ function exHist(ss,exId){const out=[];for(const s of ss){const e=(s.ex||[]).find
 const anUlt=a=>AN.find(x=>x.aluno_id===a.id);
 const anDias=a=>{const u=anUlt(a);return u?diasDesde(new Date(u.criado).getTime()):null};
 const anVencida=a=>!a.anamnese_pedir&&(anDias(a)===null||anDias(a)>=30);
+const dispDe=id=>DISPS.filter(d=>d.aluno_id===id);
+const famDe=d=>String(d.info||'').split(' ')[0];
+function compart(a){const ds=dispDe(a.id),bl=ds.filter(d=>d.bloqueado),mob=[...new Set(ds.filter(d=>!d.bloqueado).map(famDe).filter(f=>f==='iPhone'||f==='Android'))];const out=[];
+ if(bl.length)out.push('Link compartilhado: tentaram abrir em '+bl.length+' aparelho(s) a mais ('+[...new Set(bl.map(famDe))].join(', ')+')');
+ if(mob.length>1)out.push('Link usado em celulares diferentes ('+mob.join(' e ')+'): possível compartilhamento');return out}
 function alertas(a){
- const ss=sesDe(a.id),out=[];const meta=(a.plano&&a.plano.meta)||5;
+ const ss=sesDe(a.id),out=compart(a).map(t=>['',t]);const meta=(a.plano&&a.plano.meta)||5;
  if(a.anamnese_pedir)out.push(['w','Anamnese liberada, aguardando o aluno']);else if(anDias(a)===null)out.push(['w','Sem anamnese: libere para o aluno']);else if(anDias(a)>=30)out.push(['w','Anamnese vencida (há '+anDias(a)+' dias)']);
  const u=anUlt(a);if(u)anamFlags(u.dados).filter(f=>f[0]==='').forEach(f=>out.push(f));
  if(!ss.length){out.push(['w','Ainda não registrou nenhum treino']);return out}
@@ -362,7 +368,7 @@ function vAlunos(){
  <label class="fl">Treino inicial<select id="nmod"><option value="modelo">Modelo padrão (A a E)</option><option value="branco">Em branco</option>${A.map(a=>`<option value="${esc(a.id)}">Copiar de ${esc(a.nome)}</option>`).join('')}</select></label><button class="btn r" type="submit" style="align-self:end">Cadastrar</button></form></div>
  <div class="sec"><input id="busca" placeholder="Buscar aluno" value="${esc(busca)}" aria-label="Buscar aluno"></div><div class="card" style="margin-top:10px">`;
  h+=lista.length?lista.map(a=>{const ss=sesDe(a.id);const f=ss.filter(s=>ks.has(dkey(s.ini))).length;const meta=(a.plano&&a.plano.meta)||5;const hj=ss.some(s=>dkey(s.ini)===dkey(Date.now()));
-  return`<div class="ln" data-act="abrir" data-id="${esc(a.id)}"><div class="av">${esc(iniciais(a.nome))}</div><div class="t"><b>${esc(a.nome)}${a.ativo?'':' <span class="chip">inativo</span>'}</b><span class="sm mu">${ss[0]?'Último treino '+new Date(ss[0].ini).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'Sem treinos'} · semana ${f}/${meta} · ${alertas(a).length} alerta(s)</span></div><span class="chip ${hj?'ok':'no'}">${hj?'treinou hoje':'não treinou'}</span><button class="mini" data-act="lrm" data-id="${esc(a.id)}" title="Remover aluno" style="margin-left:6px">Remover</button></div>`}).join(''):'<p class="mu" style="margin:0">Nenhum aluno encontrado.</p>';
+  return`<div class="ln" data-act="abrir" data-id="${esc(a.id)}"><div class="av">${esc(iniciais(a.nome))}</div><div class="t"><b>${esc(a.nome)}${a.ativo?'':' <span class="chip">inativo</span>'}${compart(a).length?' <span class="chip no">⚠ link compartilhado</span>':''}</b><span class="sm mu">${ss[0]?'Último treino '+new Date(ss[0].ini).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'Sem treinos'} · semana ${f}/${meta} · ${alertas(a).length} alerta(s)</span></div><span class="chip ${hj?'ok':'no'}">${hj?'treinou hoje':'não treinou'}</span><button class="mini" data-act="lrm" data-id="${esc(a.id)}" title="Remover aluno" style="margin-left:6px">Remover</button></div>`}).join(''):'<p class="mu" style="margin:0">Nenhum aluno encontrado.</p>';
  return h+'</div>'}
 
 function vAluno(){
@@ -463,8 +469,14 @@ function vPlano(a){
  h+=`<div class="save"><button class="btn ${edDirty?'r':'g'} w" data-act="salvarplano">${edDirty?'Salvar plano':'Plano salvo'}</button></div>`;
  return h}
 
+function vDisp(a){const ds=dispDe(a.id),lim=a.max_disp||3,f=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+ return`<div class="card" style="margin-bottom:14px"><h3 style="font-size:22px;margin-bottom:4px">Aparelhos que usam este link</h3>
+ <p class="sm mu" style="margin-top:0">O link é pessoal. Ele funciona em até <b>${lim}</b> aparelho(s); a partir daí o app bloqueia e avisa aqui. No iPhone, o app instalado na tela de início conta como um aparelho separado do Safari.</p>
+ ${compart(a).map(t=>`<div class="al">${esc(t)}</div>`).join('')}
+ ${ds.length?ds.map(d=>`<div class="ln" style="cursor:default"><div class="t"><b>${esc(d.info||'Aparelho')}</b><span class="sm mu">Primeiro acesso ${f(d.primeiro)} · último ${f(d.ultimo)} · ${d.acessos} acesso(s)</span></div>${d.bloqueado?'<span class="chip no">bloqueado</span>':'<span class="chip ok">liberado</span>'}<button class="mini" data-act="dlib" data-d="${esc(d.disp)}" style="margin-left:6px">${d.bloqueado?'Liberar':'Bloquear'}</button><button class="mini" data-act="drm" data-d="${esc(d.disp)}" style="margin-left:6px">Remover</button></div>`).join(''):'<p class="mu">O aluno ainda não abriu o link.</p>'}
+ <div class="row" style="margin-top:10px;align-items:flex-end"><label class="fl" style="max-width:220px">Limite de aparelhos<select id="maxdisp">${[1,2,3,4,5].map(n=>`<option value="${n}"${n===lim?' selected':''}>${n}</option>`).join('')}</select></label><button class="btn g" data-act="novotoken">Trocar link (corta todos os aparelhos)</button></div></div>`}
 function vAjustes(a){const p=a.plano||{},aq=(p.cfg&&p.cfg.aq)||{series:2,reps:15,desc:60,modo:'todos'};
- return`<form id="faj" class="card" style="display:grid;gap:10px">
+ return vDisp(a)+`<form id="faj" class="card" style="display:grid;gap:10px">
  <div class="row"><label class="fl">Nome<input id="anome" value="${esc(a.nome)}" required></label><label class="fl">WhatsApp<input id="atel" inputmode="tel" value="${esc(a.telefone||'')}"></label></div>
  <div class="row"><label class="fl">Treinos por semana (meta)<input id="ameta" inputmode="numeric" value="${p.meta||5}"></label><label class="fl">Cardio por semana (min)<input id="ametc" inputmode="numeric" value="${p.metaCardio||150}"></label></div>
  <label class="fl">Fase do treino (aparece no app)<input id="afase" value="${esc(p.fase||'')}" placeholder="Ex.: Fase 1 · Adaptação"></label>
@@ -510,6 +522,8 @@ document.addEventListener('click',async ev=>{
  if(act==='liberartodos'){const vs=A.filter(x=>x.ativo&&anVencida(x));const now=new Date().toISOString();for(const x of vs)await patchAluno(x,{anamnese_pedir:true,anamnese_pedida_em:now});toast('Anamnese liberada para '+vs.length+' aluno(s). Avise cada um pelo WhatsApp na ficha do aluno.');render();return}
  if(act==='avisos'){try{await Notification.requestPermission()}catch(e){}render();return}
  if(act==='lmodo'){loginModo=b.dataset.m;render();return}
+ if(act==='dlib'||act==='drm'){const d=DISPS.find(x=>x.aluno_id===a.id&&x.disp===b.dataset.d);if(!d)return;const q='aluno_dispositivos?aluno_id=eq.'+a.id+'&disp=eq.'+encodeURIComponent(d.disp);
+  if(act==='drm'){await api(q,{method:'DELETE'});DISPS=DISPS.filter(x=>x!==d);toast('Aparelho removido. Se abrir de novo, conta como novo aparelho.')}else{await api(q,{method:'PATCH',body:{bloqueado:!d.bloqueado}});d.bloqueado=!d.bloqueado;toast(d.bloqueado?'Aparelho bloqueado.':'Aparelho liberado.')}render();return}
  if(act==='lrm'){const x=A.find(y=>y.id===b.dataset.id);if(!x)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmar?';b.style.color='var(--acc)';setTimeout(()=>{if(b.isConnected){b.dataset.arm='';b.textContent='Remover';b.style.color=''}},5000);return}
   await api('alunos?id=eq.'+x.id,{method:'DELETE'});A=A.filter(y=>y.id!==x.id);SES=SES.filter(s=>s.aluno_id!==x.id);toast(x.nome+' removido.');render();return}
  if(act==='admrm'){const p=PROFS.find(x=>x.id===b.dataset.id);if(!p)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Toque de novo: apaga a conta e todos os alunos dele';return}
@@ -519,7 +533,7 @@ document.addEventListener('click',async ev=>{
  if(act==='recarregar'){novidade=false;carregado=false;render();return}
  if(act==='abrir'){sel=b.dataset.id;pv='aluno';sub='resumo';ed=null;edDirty=false;render();window.scrollTo(0,0);return}
  if(act==='copiar'){try{await navigator.clipboard.writeText(linkDe(a));toast('Link copiado.')}catch(e){toast('Copie o link mostrado abaixo dos botões.')}return}
- if(act==='novotoken'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Toque de novo: o link antigo para de funcionar';return}await patchAluno(a,{token:rnd()});toast('Link trocado. Envie o novo link ao aluno.');render();return}
+ if(act==='novotoken'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Toque de novo: o link antigo para de funcionar';return}await patchAluno(a,{token:rnd()});try{await api('aluno_dispositivos?aluno_id=eq.'+a.id,{method:'DELETE'})}catch(e){}DISPS=DISPS.filter(d=>d.aluno_id!==a.id);toast('Link trocado. Envie o novo link ao aluno.');render();return}
  if(act==='ativo'){await patchAluno(a,{ativo:!a.ativo});render();return}
  if(act==='excluir'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Toque de novo para excluir de vez';return}await api('alunos?id=eq.'+a.id,{method:'DELETE'});A=A.filter(x=>x.id!==a.id);SES=SES.filter(s=>s.aluno_id!==a.id);pv='alunos';render();toast('Aluno excluído.');return}
  if(act==='usarmodelo'){ed=Object.assign(ed||{},{treinos:clone(MODELO.treinos)});edDirty=true;render();return}
@@ -544,6 +558,7 @@ document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='tcorx'){te
 document.addEventListener('change',ev=>{const el=ev.target;
  if(el.id==='tcorx'){const t=temaLer();t.cor=el.value;temaSalvar(t);render();return}
  if(el.id==='tmodo'){const t=temaLer();t.modo=el.value;temaSalvar(t);render();return}
+ if(el.id==='maxdisp'){const a=aById(sel);if(a){patchAluno(a,{max_disp:+el.value}).then(()=>{toast('Limite salvo.');render()}).catch(e=>toast('Erro: '+e.message))}return}
  if(el.id==='dia'){dia=el.value||dkey(Date.now());render();return}
  if(el.id==='chs'){chEx=el.value;render();return}
  if(el.dataset.ef&&ed){const T=ed.treinos[+el.dataset.t],f=el.dataset.ef;if(f==='tnome')T.nome=el.value.trim()||T.nome;else{const e=T.ex[+el.dataset.i];if(['nome','vurl'].includes(f))e[f]=el.value.trim();else{const v=num(el.value);e[f]=f==='inc'?Math.max(0,v):Math.max(f==='desc'?0:1,Math.round(v))}}edDirty=true;const sv=document.querySelector('[data-act=salvarplano]');if(sv){sv.textContent='Salvar plano';sv.className='btn r w'}}
