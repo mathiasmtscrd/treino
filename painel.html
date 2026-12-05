@@ -359,7 +359,7 @@ function vAlunos(){
  const lista=A.filter(a=>!busca||a.nome.toLowerCase().includes(busca.toLowerCase()));
  const sem=semana(),ks=new Set(sem.map(x=>x.k));
  let h=`<div class="card"><h3 style="font-size:24px;margin-bottom:8px">Novo aluno</h3><form id="fnovo" class="row"><label class="fl">Nome<input id="nnome" required placeholder="Nome do aluno"></label><label class="fl">WhatsApp (com DDD)<input id="ntel" inputmode="tel" placeholder="53 99999-9999"></label>
- <label class="fl">Treino inicial<select id="nmod"><option value="modelo">Modelo 5×5 (A a E)</option><option value="branco">Em branco</option>${A.map(a=>`<option value="${esc(a.id)}">Copiar de ${esc(a.nome)}</option>`).join('')}</select></label><button class="btn r" type="submit" style="align-self:end">Cadastrar</button></form></div>
+ <label class="fl">Treino inicial<select id="nmod"><option value="modelo">Modelo padrão (A a E)</option><option value="branco">Em branco</option>${A.map(a=>`<option value="${esc(a.id)}">Copiar de ${esc(a.nome)}</option>`).join('')}</select></label><button class="btn r" type="submit" style="align-self:end">Cadastrar</button></form></div>
  <div class="sec"><input id="busca" placeholder="Buscar aluno" value="${esc(busca)}" aria-label="Buscar aluno"></div><div class="card" style="margin-top:10px">`;
  h+=lista.length?lista.map(a=>{const ss=sesDe(a.id);const f=ss.filter(s=>ks.has(dkey(s.ini))).length;const meta=(a.plano&&a.plano.meta)||5;const hj=ss.some(s=>dkey(s.ini)===dkey(Date.now()));
   return`<div class="ln" data-act="abrir" data-id="${esc(a.id)}"><div class="av">${esc(iniciais(a.nome))}</div><div class="t"><b>${esc(a.nome)}${a.ativo?'':' <span class="chip">inativo</span>'}</b><span class="sm mu">${ss[0]?'Último treino '+new Date(ss[0].ini).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'Sem treinos'} · semana ${f}/${meta} · ${alertas(a).length} alerta(s)</span></div><span class="chip ${hj?'ok':'no'}">${hj?'treinou hoje':'não treinou'}</span></div>`}).join(''):'<p class="mu" style="margin:0">Nenhum aluno encontrado.</p>';
@@ -452,7 +452,7 @@ function drawChart(){const s=$('#chart');if(!s)return;const a=aById(sel);
 function vPlano(a){
  if(!ed){ed=clone(a.plano&&a.plano.treinos?a.plano:{treinos:[]});edDirty=false}
  let h=`<p class="sm mu" style="margin-top:0">O aluno recebe as mudanças quando abrir o app. Para não perder o histórico de cargas, edite o exercício em vez de apagar e criar outro.</p>`;
- if(!ed.treinos.length)h+=`<div class="empty"><p>Sem treinos.</p><button class="btn" data-act="usarmodelo">Usar o modelo 5×5 (A a E)</button></div>`;
+ if(!ed.treinos.length)h+=`<div class="empty"><p>Sem treinos.</p><button class="btn" data-act="usarmodelo">Usar o modelo padrão (A a E)</button></div>`;
  ed.treinos.forEach((t,ti)=>{h+=`<details class="card" style="margin-bottom:12px"${ti===0?' open':''}><summary style="display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;min-height:50px">${plate(t,44)}<div style="flex:1"><b>Treino ${esc(t.id)}</b><div class="sm mu">${esc(t.nome)} · ${t.ex.length} exercícios</div></div></summary>
   <label class="fl">Nome do treino<input data-ef="tnome" data-t="${ti}" value="${esc(t.nome)}"></label>
   ${t.ex.map((e,i)=>`<div class="pe"><label>Exercício<input data-ef="nome" data-t="${ti}" data-i="${i}" value="${esc(e.nome)}"></label><label>Vídeo (link https)<input data-ef="vurl" data-t="${ti}" data-i="${i}" value="${esc(e.vurl||'')}" placeholder="https://..."></label>
