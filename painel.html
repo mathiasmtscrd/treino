@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#121315">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="config.js"></script>
+<script src="config.js?v=3"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
 /* VOICE: sala do treinador — direto, sem enfeite.
@@ -26,12 +26,13 @@ h1,h2,h3{font-family:"Barlow Condensed",sans-serif;font-weight:700;margin:0;line
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
-.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--ln)}.btn.r{background:var(--acc);color:#fff}.btn.w{width:100%}
+.btn.g{background:transparent;color:var(--ink);border:1.5px solid var(--ln)}.btn.r{background:var(--acc);color:var(--onacc,#fff)}.btn.w{width:100%}
 input,select,textarea{font-size:16px;background:var(--pn);border:1.5px solid var(--ln);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
 textarea{min-height:90px}
 .card{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:16px}
 .mu{color:var(--mu)}.sm{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}.sw button,.swx{width:44px;height:44px;border-radius:50%;border:3px solid var(--pn);box-shadow:0 0 0 1.5px var(--ln);padding:0}.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.swx{overflow:hidden;position:relative;display:inline-block;background:conic-gradient(#e23a2f,#e0a800,#1f9d55,#2563c9,#7b3fa0,#d63384,#e23a2f)}.swx input{opacity:0;position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;min-height:0;cursor:pointer}
 </style>
 </head>
 <body>
@@ -92,13 +93,13 @@ const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?
 const e1rm=(kg,r)=>kg*(1+r/30);
 const DAY=86400000;
 const diasDesde=ts=>{const a=new Date(ts),b=new Date();return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/DAY)};
-const E=(id,nome,zepp,inc,series=5,reps=5,desc=180)=>({id,nome,zepp,series,reps,desc,inc});
+const E=(id,nome,inc,series=5,reps=5,desc=180)=>({id,nome,series,reps,desc,inc});
 const PLANO={fase:'Fase 7 · Força Pura · Ciclo 6',cfg:{peso:118,met:3.5},treinos:[
-{id:'A',nome:'Peito, ombros e tríceps',cor:'#e23a2f',ex:[E('a1','Supino inclinado na máquina','Incline Chest Press (Machine)',2.5),E('a2','Supino reto na máquina','Chest Press (Machine)',2.5),E('a3','Crucifixo fly na máquina','Pec Deck Fly',2.5),E('a4','Elevação lateral sentado com halter','Seated Dumbbell Lateral Raise',1),E('a5','Tríceps testa no banco inclinado (polia baixa, barra W)','Cable Lying Triceps Extension',2.5)]},
-{id:'B',nome:'Costas, bíceps e abdômen',cor:'#2563c9',ex:[E('b1','Remada máquina articulada pronada','Machine Row',2.5),E('b2','Remada baixa unilateral na polia','Single-Arm Seated Cable Row',2.5),E('b3','Puxada neutra com triângulo','Close-Grip Lat Pulldown',2.5),E('b4','Rosca martelo na polia com corda','Cable Rope Hammer Curl',2.5),E('b5','Abdominal crunch','Crunch',0,4,12,60)]},
-{id:'C',nome:'Pernas',cor:'#f2b705',ex:[E('c1','Cadeira extensora','Leg Extension',2.5),E('c2','Leg press 45° (pés baixos)','Leg Press',10),E('c3','Cadeira flexora','Seated Leg Curl',2.5),E('c4','Abdução de quadril na máquina','Hip Abduction',2.5),E('c5','Panturrilha no leg press 45°','Leg Press Calf Raise',5)]},
-{id:'D',nome:'Ombros, peito e tríceps',cor:'#1f9d55',ex:[E('d1','Desenvolvimento na máquina','Machine Shoulder Press',2.5),E('d2','Elevação lateral com halter','Dumbbell Lateral Raise',1),E('d3','Crucifixo inverso no pec deck','Reverse Pec Deck Fly',2.5),E('d4','Crucifixo na polia alta','Cable Crossover',2.5),E('d5','Tríceps corda na polia alta','Rope Triceps Pushdown',2.5)]},
-{id:'E',nome:'Costas, bíceps e abdômen',cor:'#8a8f98',ex:[E('e1','Puxada aberta com barra romana (pegada neutra)','Wide Neutral-Grip Lat Pulldown',2.5),E('e2','Puxada frontal supinada (barra anatômica)','Reverse-Grip Lat Pulldown',2.5),E('e3','Remada baixa com triângulo','Seated Cable Row',2.5),E('e4','Rosca direta na polia (barra V)','Cable Curl',2.5),E('e5','Elevação de joelhos na paralela',"Captain's Chair Knee Raise",0,4,12,60)]}]};
+{id:'A',nome:'Peito, ombros e tríceps',cor:'#e23a2f',ex:[E('a1','Supino inclinado na máquina',2.5),E('a2','Supino reto na máquina',2.5),E('a3','Crucifixo fly na máquina',2.5),E('a4','Elevação lateral sentado com halter',1),E('a5','Tríceps testa no banco inclinado (polia baixa, barra W)',2.5)]},
+{id:'B',nome:'Costas, bíceps e abdômen',cor:'#2563c9',ex:[E('b1','Remada máquina articulada pronada',2.5),E('b2','Remada baixa unilateral na polia',2.5),E('b3','Puxada neutra com triângulo',2.5),E('b4','Rosca martelo na polia com corda',2.5),E('b5','Abdominal crunch',0,4,12,60)]},
+{id:'C',nome:'Pernas',cor:'#f2b705',ex:[E('c1','Cadeira extensora',2.5),E('c2','Leg press 45° (pés baixos)',10),E('c3','Cadeira flexora',2.5),E('c4','Abdução de quadril na máquina',2.5),E('c5','Panturrilha no leg press 45°',5)]},
+{id:'D',nome:'Ombros, peito e tríceps',cor:'#1f9d55',ex:[E('d1','Desenvolvimento na máquina',2.5),E('d2','Elevação lateral com halter',1),E('d3','Crucifixo inverso no pec deck',2.5),E('d4','Crucifixo na polia alta',2.5),E('d5','Tríceps corda na polia alta',2.5)]},
+{id:'E',nome:'Costas, bíceps e abdômen',cor:'#8a8f98',ex:[E('e1','Puxada aberta com barra romana (pegada neutra)',2.5),E('e2','Puxada frontal supinada (barra anatômica)',2.5),E('e3','Remada baixa com triângulo',2.5),E('e4','Rosca direta na polia (barra V)',2.5),E('e5','Elevação de joelhos na paralela',"Captain's Chair Knee Raise",0,4,12,60)]}]};
 /* ---------- anamnese (comum ao app do aluno e ao painel) ---------- */
 const ANAM=[
  {t:'Dados pessoais',f:[
@@ -187,6 +188,15 @@ const CORES=['#e23a2f','#2563c9','#f2b705','#1f9d55','#8a8f98','#7b3fa0','#e46b1
 const C=window.SUPA_CFG||{};const U=(C.url||'').replace(/\/$/,''),K=C.key||'';
 const BASE=new URL('./',location.href).href;
 
+
+const TEMAS=[['Vermelho','#e23a2f'],['Laranja','#e46b14'],['Amarelo','#e0a800'],['Verde','#1f9d55'],['Azul','#2563c9'],['Roxo','#7b3fa0'],['Rosa','#d63384'],['Grafite','#5b6470']];
+function temaLer(){try{return JSON.parse(localStorage.getItem('treino_tema')||'{}')||{}}catch(e){return{}}}
+function temaSalvar(t){try{localStorage.setItem('treino_tema',JSON.stringify(t))}catch(e){}temaAplicar()}
+function onAcc(h){const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:((c+.055)/1.055)**2.4},L=.2126*f(n>>16&255)+.7152*f(n>>8&255)+.0722*f(n&255);return L>.4?'#141517':'#fff'}
+function temaAplicar(cor){const t=temaLer(),c=/^#[0-9a-f]{6}$/i.test(cor||t.cor||'')?(cor||t.cor):'#e23a2f',r=document.documentElement;r.style.setProperty('--acc',c);r.style.setProperty('--onacc',onAcc(c));if(t.modo==='light'||t.modo==='dark')r.dataset.theme=t.modo;else delete r.dataset.theme}
+const ACC=()=>getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#e23a2f';
+temaAplicar();
+function vTema(){const t=temaLer(),c=(t.cor||'#e23a2f').toLowerCase();return`<div class="card" style="margin-top:16px"><h3 style="font-size:22px;margin-bottom:4px">Aparência</h3><p class="sm mu" style="margin-top:0">Escolha a cor do app. Fica salva neste aparelho.</p><div class="sw">${TEMAS.map(([n,h])=>`<button data-act="tcor" data-c="${h}" aria-label="${n}" title="${n}" aria-pressed="${h===c}" style="background:${h}"></button>`).join('')}<label class="swx" title="Outra cor" aria-label="Outra cor"><input type="color" id="tcorx" value="${c}"></label></div><label class="sm mu" style="display:block">Fundo<select id="tmodo"><option value="auto"${!t.modo||t.modo==='auto'?' selected':''}>Automático (igual ao celular)</option><option value="dark"${t.modo==='dark'?' selected':''}>Escuro</option><option value="light"${t.modo==='light'?' selected':''}>Claro</option></select></label></div>`}
 /* ---------- acesso ao Supabase ---------- */
 let auth=null;try{auth=JSON.parse(localStorage.getItem('painel_auth')||'null')}catch(e){}
 function saveAuth(a){auth=a;try{a?localStorage.setItem('painel_auth',JSON.stringify(a)):localStorage.removeItem('painel_auth')}catch(e){}}
@@ -275,6 +285,12 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 setInterval(()=>document.querySelectorAll('[data-ini]').forEach(el=>{el.textContent=mmss(Math.floor((Date.now()-num(el.dataset.ini))/1000))}),1000);
 
 /* ---------- telas ---------- */
+let BEMVINDO=false;
+(function(){const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token')&&!h.get('error_description'))return;
+ if(h.get('access_token')){let pl={};try{pl=JSON.parse(decodeURIComponent(escape(atob(h.get('access_token').split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){}
+  saveAuth({access_token:h.get('access_token'),refresh_token:h.get('refresh_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000-60000,email:pl.email||'',uid:pl.sub||''});BEMVINDO=true}
+ else setTimeout(()=>toast('Não foi possível confirmar: '+h.get('error_description').replace(/\+/g,' ')+'. Tente entrar ou peça um novo link.'),300);
+ history.replaceState(null,'',location.pathname+location.search)})();
 function render(){
  const a=$('#app');$('#sair').style.display=auth?'':'none';$('#tabs').style.display=auth?'':'none';
  document.querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-current',(b.dataset.pv===pv||(pv==='aluno'&&b.dataset.pv==='alunos'))?'page':'false'));
@@ -284,7 +300,7 @@ function render(){
  if(!carregado){a.innerHTML='<p class="mu">Carregando alunos…</p>';carregar().then(()=>{ligarTempoReal();render()}).catch(e=>{a.innerHTML=`<div class="empty"><p>Não consegui carregar: ${esc(e.message)}</p><button class="btn" data-act="recarregar">Tentar de novo</button></div>`});return}
  const adm=EU&&EU.admin;document.querySelectorAll('[data-pv=admin]').forEach(b=>b.hidden=!adm);
  if(EU&&!EU.liberado&&!(adm&&pv==='admin')&&pv!=='conta'){a.innerHTML=vBloqueado();return}
- a.innerHTML=(C.demo?`<div class="al w" style="margin:6px 0 12px"><b>Demonstração</b> com alunos de exemplo; nada vai para a internet. <button class="mini" data-act="demoreset" style="margin-left:6px">Reiniciar demo</button></div>`:'')+(pv==='hoje'?vHoje():pv==='alunos'?vAlunos():pv==='admin'?vAdmin():pv==='conta'?vConta():vAluno());
+ a.innerHTML=(BEMVINDO?`<div class="card" style="border:2px solid var(--ok);margin:6px 0 14px"><h3 style="font-size:24px;margin-bottom:4px">✅ E-mail confirmado. Está tudo certo!</h3><p style="margin:0 0 10px">Sua conta de professor está pronta. Pode seguir com o uso do app: cadastre seus alunos em <b>Alunos</b> e mande o link de cada um pelo WhatsApp.</p><button class="btn r" data-act="bvok">Começar</button></div>`:'')+(C.demo?`<div class="al w" style="margin:6px 0 12px"><b>Demonstração</b> com alunos de exemplo; nada vai para a internet. <button class="mini" data-act="demoreset" style="margin-left:6px">Reiniciar demo</button></div>`:'')+(pv==='hoje'?vHoje():pv==='alunos'?vAlunos():pv==='admin'?vAdmin():pv==='conta'?vConta():vAluno());
  $('#ttl').textContent=pv==='aluno'&&aById(sel)?aById(sel).nome:'Painel do Treinador';
  if(pv==='aluno'&&sub==='evolucao')drawEvol();
  if(pv==='aluno'&&sub==='anamnese')drawPeso();
@@ -300,7 +316,7 @@ function vConta(){if(!EU)return'';const t=EU.status==='teste';const dias=Math.ma
  return`<div class="card" style="max-width:640px"><h3 style="font-size:26px;margin-bottom:6px">Minha conta</h3>
  <p style="margin:0 0 12px"><span class="chip ${EU.liberado?'ok':'no'}">${EU.status==='ativo'?'Ativa':t?(EU.liberado?'Teste grátis · '+dias+' dia(s) restante(s)':'Teste terminado'):'Bloqueada'}</span>${EU.plano?' <span class="chip">'+esc(EU.plano)+'</span>':''} <span class="sm mu">${num(EU.alunos_ativos)} aluno(s) ativo(s)${EU.limite_alunos?' de '+EU.limite_alunos:''}</span></p>
  <form id="fconta" style="display:grid;gap:10px"><label class="fl">Nome<input id="pnome" value="${esc(EU.nome||'')}"></label><label class="fl">WhatsApp<input id="ptel" inputmode="tel" value="${esc(EU.telefone||'')}"></label><label class="fl">E-mail<input value="${esc(EU.email||'')}" disabled></label><button class="btn r" type="submit">Salvar</button></form>
- ${suporte('Oi')?`<p class="sm mu" style="margin-bottom:0">Dúvidas ou ajuda: <a href="${esc(suporte('Olá! Preciso de ajuda com o painel de treino.'))}" target="_blank" rel="noopener">suporte no WhatsApp</a></p>`:''}</div>`}
+ ${suporte('Oi')?`<p class="sm mu" style="margin-bottom:0">Dúvidas ou ajuda: <a href="${esc(suporte('Olá! Preciso de ajuda com o painel de treino.'))}" target="_blank" rel="noopener">suporte no WhatsApp</a></p>`:''}</div>`+vTema()}
 function vAdmin(){if(!EU||!EU.admin)return'';const st={ativo:'Ativo',teste:'Teste',bloqueado:'Bloqueado'};
  const ativos=PROFS.filter(p=>p.status==='ativo').length,teste=PROFS.filter(p=>p.status==='teste'&&p.liberado).length;
  let h=`<div class="kpis"><div><b>${PROFS.length}</b><span>professores</span></div><div><b>${ativos}</b><span>ativos (pagantes)</span></div><div><b>${teste}</b><span>em teste</span></div><div><b>${PROFS.reduce((n,p)=>n+num(p.alunos),0)}</b><span>alunos no total</span></div></div>
@@ -413,7 +429,7 @@ function barras(id,lbs,vals,cor,meta,dec){const s=document.getElementById(id);if
   if(meta){const y=pt+(1-meta/mx)*(H-pt-pb);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="currentColor" stroke-dasharray="5 4" opacity=".55"/>`}
   s.innerHTML=g};draw();if(window.ResizeObserver)new ResizeObserver(draw).observe(s)}
 function drawEvol(){const a=aById(sel);if(!a)return;const d=serieSem(a),lb=d.W.map(w=>w.lb);
- barras('g1',lb,d.tr,'#e23a2f',(a.plano&&a.plano.meta)||5);barras('g2',lb,d.vol,'#2563c9',0,true);barras('g3',lb,d.car,'#1f9d55',(a.plano&&a.plano.metaCardio)||150);barras('g4',lb,d.rpe,'#f2b705',0,true);drawChart()}
+ barras('g1',lb,d.tr,ACC(),(a.plano&&a.plano.meta)||5);barras('g2',lb,d.vol,'#2563c9',0,true);barras('g3',lb,d.car,'#1f9d55',(a.plano&&a.plano.metaCardio)||150);barras('g4',lb,d.rpe,'#f2b705',0,true);drawChart()}
 function drawChart(){const s=$('#chart');if(!s)return;const a=aById(sel);
  const pts=exHist(sesDe(a.id),chEx).reverse().map(h=>({t:h.s.ini,top:Math.max(...h.ok.map(x=>num(x.kg))),b:Math.max(...h.ok.map(x=>e1rm(num(x.kg),x.reps)))})).filter(p=>p.top>0);
  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;if(!pts.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="15">Sem cargas registradas</text>`;return}
@@ -431,7 +447,7 @@ function vPlano(a){
  if(!ed.treinos.length)h+=`<div class="empty"><p>Sem treinos.</p><button class="btn" data-act="usarmodelo">Usar o modelo 5×5 (A a E)</button></div>`;
  ed.treinos.forEach((t,ti)=>{h+=`<details class="card" style="margin-bottom:12px"${ti===0?' open':''}><summary style="display:flex;gap:10px;align-items:center;cursor:pointer;list-style:none;min-height:50px">${plate(t,44)}<div style="flex:1"><b>Treino ${esc(t.id)}</b><div class="sm mu">${esc(t.nome)} · ${t.ex.length} exercícios</div></div></summary>
   <label class="fl">Nome do treino<input data-ef="tnome" data-t="${ti}" value="${esc(t.nome)}"></label>
-  ${t.ex.map((e,i)=>`<div class="pe"><label>Exercício<input data-ef="nome" data-t="${ti}" data-i="${i}" value="${esc(e.nome)}"></label><div class="g" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label>Nome no Zepp<input data-ef="zepp" data-t="${ti}" data-i="${i}" value="${esc(e.zepp||'')}"></label><label>Vídeo (link https)<input data-ef="vurl" data-t="${ti}" data-i="${i}" value="${esc(e.vurl||'')}" placeholder="https://..."></label></div>
+  ${t.ex.map((e,i)=>`<div class="pe"><label>Exercício<input data-ef="nome" data-t="${ti}" data-i="${i}" value="${esc(e.nome)}"></label><label>Vídeo (link https)<input data-ef="vurl" data-t="${ti}" data-i="${i}" value="${esc(e.vurl||'')}" placeholder="https://..."></label>
   <div class="g"><label>Séries<input inputmode="numeric" data-ef="series" data-t="${ti}" data-i="${i}" value="${e.series}"></label><label>Reps<input inputmode="numeric" data-ef="reps" data-t="${ti}" data-i="${i}" value="${e.reps}"></label><label>Descanso (s)<input inputmode="numeric" data-ef="desc" data-t="${ti}" data-i="${i}" value="${e.desc}"></label><label>+kg (0 = sem carga)<input inputmode="decimal" data-ef="inc" data-t="${ti}" data-i="${i}" value="${String(e.inc).replace('.',',')}"></label></div>
   <div class="row"><button class="mini" data-act="eup" data-t="${ti}" data-i="${i}">↑</button><button class="mini" data-act="edn" data-t="${ti}" data-i="${i}">↓</button><button class="mini" data-act="erm" data-t="${ti}" data-i="${i}">Remover</button></div></div>`).join('')}
   <div class="row" style="margin-top:8px"><button class="btn g" data-act="eadd" data-t="${ti}">+ Exercício</button><button class="btn g" data-act="trm" data-t="${ti}">Remover treino ${esc(t.id)}</button></div></details>`});
@@ -475,6 +491,8 @@ document.addEventListener('click',async ev=>{
  const pvb=ev.target.closest('[data-pv]');if(pvb){if(pv==='aluno'&&edDirty&&pvb.dataset.pv!=='aluno'&&pvb.dataset.arm!=='1'){pvb.dataset.arm='1';toast('O plano tem alterações não salvas. Toque de novo para sair sem salvar.');return}pv=pvb.dataset.pv;ed=null;edDirty=false;if(pv==='admin'&&EU&&EU.admin){try{PROFS=await rpcP('admin_professores')||[]}catch(e){}}if(pv==='conta'&&auth){try{EU=await rpcP('prof_eu')}catch(e){}}render();window.scrollTo(0,0);return}
  const sb=ev.target.closest('[data-sub]');if(sb){sub=sb.dataset.sub;render();return}
  const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=aById(sel),ti=+b.dataset.t,i=+b.dataset.i;
+ if(act==='tcor'){const t=temaLer();t.cor=b.dataset.c;temaSalvar(t);render();return}
+ if(act==='bvok'){BEMVINDO=false;render();return}
  try{
  if(act==='demoreset'){window.DEMO_RESET&&window.DEMO_RESET();return}
  if(act==='anamliberar'){await patchAluno(a,{anamnese_pedir:true,anamnese_pedida_em:new Date().toISOString()});toast('Liberada. Avise o aluno pelo WhatsApp.');render();return}
@@ -498,7 +516,7 @@ document.addEventListener('click',async ev=>{
  if(act==='eup'&&i>0){[T.ex[i-1],T.ex[i]]=[T.ex[i],T.ex[i-1]];edDirty=true;render();return}
  if(act==='edn'&&i<T.ex.length-1){[T.ex[i+1],T.ex[i]]=[T.ex[i],T.ex[i+1]];edDirty=true;render();return}
  if(act==='erm'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmar';return}T.ex.splice(i,1);edDirty=true;render();return}
- if(act==='eadd'){T.ex.push({id:'x'+Date.now().toString(36),nome:'Novo exercício',zepp:'',series:3,reps:10,desc:90,inc:2.5});edDirty=true;render();return}
+ if(act==='eadd'){T.ex.push({id:'x'+Date.now().toString(36),nome:'Novo exercício',series:3,reps:10,desc:90,inc:2.5});edDirty=true;render();return}
  if(act==='tadd'){const k=ed.treinos.length;ed.treinos.push({id:String.fromCharCode(65+k),nome:'Novo treino',cor:CORES[k%CORES.length],ex:[]});edDirty=true;render();return}
  if(act==='trm'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmar remoção';return}ed.treinos.splice(ti,1);ed.treinos.forEach((t,k)=>{t.id=String.fromCharCode(65+k)});edDirty=true;render();return}
  if(act==='importar'){const o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.sessions))throw new Error('backup inválido');
@@ -510,11 +528,13 @@ document.addEventListener('click',async ev=>{
   carregado=false;toast(rows.length+' treinos e '+cr.length+' registros de cardio importados.');render();return}
  }catch(e){toast('Erro: '+e.message)}
 });
-document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='busca'){busca=el.value;const pos=el.selectionStart;render();const nb=$('#busca');nb.focus();nb.setSelectionRange(pos,pos)}});
+document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='tcorx'){temaAplicar(el.value);return}if(el.id==='busca'){busca=el.value;const pos=el.selectionStart;render();const nb=$('#busca');nb.focus();nb.setSelectionRange(pos,pos)}});
 document.addEventListener('change',ev=>{const el=ev.target;
+ if(el.id==='tcorx'){const t=temaLer();t.cor=el.value;temaSalvar(t);render();return}
+ if(el.id==='tmodo'){const t=temaLer();t.modo=el.value;temaSalvar(t);render();return}
  if(el.id==='dia'){dia=el.value||dkey(Date.now());render();return}
  if(el.id==='chs'){chEx=el.value;render();return}
- if(el.dataset.ef&&ed){const T=ed.treinos[+el.dataset.t],f=el.dataset.ef;if(f==='tnome')T.nome=el.value.trim()||T.nome;else{const e=T.ex[+el.dataset.i];if(['nome','zepp','vurl'].includes(f))e[f]=el.value.trim();else{const v=num(el.value);e[f]=f==='inc'?Math.max(0,v):Math.max(f==='desc'?0:1,Math.round(v))}}edDirty=true;const sv=document.querySelector('[data-act=salvarplano]');if(sv){sv.textContent='Salvar plano';sv.className='btn r w'}}
+ if(el.dataset.ef&&ed){const T=ed.treinos[+el.dataset.t],f=el.dataset.ef;if(f==='tnome')T.nome=el.value.trim()||T.nome;else{const e=T.ex[+el.dataset.i];if(['nome','vurl'].includes(f))e[f]=el.value.trim();else{const v=num(el.value);e[f]=f==='inc'?Math.max(0,v):Math.max(f==='desc'?0:1,Math.round(v))}}edDirty=true;const sv=document.querySelector('[data-act=salvarplano]');if(sv){sv.textContent='Salvar plano';sv.className='btn r w'}}
 });
 render();
 }
