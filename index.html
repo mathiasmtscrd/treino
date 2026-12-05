@@ -196,8 +196,24 @@ temaAplicar();
 function vTema(){const t=temaLer(),c=(t.cor||'#e23a2f').toLowerCase();return`<div class="card" style="margin-top:16px"><h3 style="font-size:22px;margin-bottom:4px">Aparência</h3><p class="sm mu" style="margin-top:0">Escolha a cor do app. Fica salva neste aparelho.</p><div class="sw">${TEMAS.map(([n,h])=>`<button data-act="tcor" data-c="${h}" aria-label="${n}" title="${n}" aria-pressed="${h===c}" style="background:${h}"></button>`).join('')}<label class="swx" title="Outra cor" aria-label="Outra cor"><input type="color" id="tcorx" value="${c}"></label></div><label class="sm mu" style="display:block">Fundo<select id="tmodo"><option value="auto"${!t.modo||t.modo==='auto'?' selected':''}>Automático (igual ao celular)</option><option value="dark"${t.modo==='dark'?' selected':''}>Escuro</option><option value="light"${t.modo==='light'?' selected':''}>Claro</option></select></label></div>`}
 const CMET={Caminhada:4.3,Esteira:3.8,Bike:5.8,Corrida:7.0};
 const cfg=()=>S.plan.cfg||(S.plan.cfg={peso:118,met:3.5});
-const aqc=()=>cfg().aq||(cfg().aq={series:2,reps:15,desc:60,modo:'todos'});
-const temAq=(e,i)=>{const q=aqc();return q.series>0&&e.inc>0&&(q.modo==='todos'||i===0)};
+/* aquecimento configurável */
+function aqNorm(q){q=q||{};if(!Array.isArray(q.sets)){const n=q.series==null?2:Math.max(0,Math.round(+q.series||0));const r=Math.max(1,Math.round(+q.reps||15));q.sets=Array.from({length:Math.max(n,1)},()=>({reps:r,pct:50}));if(n===0)q.modo='nenhum';delete q.series;delete q.reps}
+ if(!['todos','primeiro','nenhum'].includes(q.modo))q.modo='todos';if(q.desc==null)q.desc=60;q.obrig=!!q.obrig;return q}
+const aqRow=(w,i)=>`<div class="aqrow" style="display:flex;align-items:flex-end;gap:8px;margin-bottom:8px"><b class="sm aqn" style="flex:none;width:26px;padding-bottom:12px">${i+1}º</b><label class="fl" style="flex:1 1 0;min-width:0">Reps<input class="aqr" inputmode="numeric" value="${w.reps}"></label><label class="fl" style="flex:1 1 0;min-width:0">Carga (% da série)<input class="aqp" inputmode="numeric" value="${w.pct}"></label><button type="button" class="mini" data-act="aqrm" style="flex:none;margin-bottom:6px">Remover</button></div>`;
+function aqHTML(q){q=aqNorm(q);return`<div class="aqed"><label class="fl">Fazer aquecimento<select id="aqm"><option value="todos"${q.modo==='todos'?' selected':''}>Em todos os exercícios com carga</option><option value="primeiro"${q.modo==='primeiro'?' selected':''}>Só no primeiro exercício do treino</option><option value="nenhum"${q.modo==='nenhum'?' selected':''}>Não fazer aquecimento</option></select></label>
+ <div class="aqcorpo"${q.modo==='nenhum'?' hidden':''}><p class="sm mu" style="margin:10px 0 6px">Cada linha é uma série de aquecimento antes das séries válidas.</p><div id="aqrows">${q.sets.map(aqRow).join('')}</div>
+ <button type="button" class="btn g" data-act="aqadd">+ Adicionar aquecimento</button>
+ <label class="fl" style="margin-top:10px;max-width:260px">Descanso entre aquecimentos (s)<input id="aqd" inputmode="numeric" value="${q.desc}"></label>
+ <label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px"><input type="checkbox" id="aqo" style="width:22px;height:22px;min-height:0;flex:none;margin-top:2px"${q.obrig?' checked':''}><span>Obrigatório<br><span class="sm mu">As séries válidas só liberam depois do aquecimento. Desmarcado, o aluno pode tocar em "Pular aquecimento".</span></span></label>
+ <p class="sm mu" style="margin:10px 0 0">A carga do aquecimento vem preenchida com essa % da carga das séries válidas. Exercícios sem carga (abdominais) não têm aquecimento. Em cada exercício do plano dá para escolher: padrão, sempre ou nunca.</p></div></div>`}
+function aqLer(){const rows=[...document.querySelectorAll('.aqrow')].map(r=>({reps:Math.max(1,Math.round(num(r.querySelector('.aqr').value)))||10,pct:Math.min(100,Math.max(0,Math.round(num(r.querySelector('.aqp').value))))}));
+ return{modo:($('#aqm')||{}).value||'todos',desc:Math.max(0,Math.round(num(($('#aqd')||{}).value))),obrig:!!($('#aqo')||{}).checked,sets:rows.length?rows:[{reps:15,pct:50}]}}
+function aqRenum(){document.querySelectorAll('.aqrow .aqn').forEach((b,i)=>b.textContent=(i+1)+'º')}
+function aqClick(act,b){if(act==='aqadd'){const n=document.querySelectorAll('.aqrow').length;const last=[...document.querySelectorAll('.aqrow')].pop();const pct=last?Math.min(90,Math.round(num(last.querySelector('.aqp').value))+20):50;$('#aqrows').insertAdjacentHTML('beforeend',aqRow({reps:n?8:15,pct},n));aqRenum();return true}
+ if(act==='aqrm'){if(document.querySelectorAll('.aqrow').length<=1){toast('Para não fazer aquecimento, escolha "Não fazer aquecimento".');return true}b.closest('.aqrow').remove();aqRenum();return true}return false}
+const aqOpt=v=>`<option value=""${!v?' selected':''}>Padrão do plano</option><option value="sim"${v==='sim'?' selected':''}>Sempre</option><option value="nao"${v==='nao'?' selected':''}>Nunca</option>`;
+const aqc=()=>cfg().aq=aqNorm(cfg().aq);
+const temAq=(e,i)=>{const q=aqc();if(!e.inc||e.aq==='nao'||!q.sets.length)return false;if(e.aq==='sim')return true;return q.modo==='todos'||(q.modo==='primeiro'&&i===0)};
 const kSes=s=>s.kcalRel?num(s.kcalRel):Math.round((s.met||cfg().met)*(s.peso||cfg().peso)*((s.fim||Date.now())-s.ini)/3600000);
 const kCar=(min,tipo)=>Math.round((CMET[tipo]||4.3)*cfg().peso*min/60);
 const vidOf=id=>{for(const t of plano())for(const e of t.ex)if(e.id===id)return e.vid||null;return null};
@@ -390,7 +406,7 @@ function lastTxt(ex){const h=exHist(ex.id);if(!h.length)return'';const L=h[0];co
 function proximo(){const s=sorted()[0];const ts=plano();if(!s)return ts[0];const i=ts.findIndex(t=>t.id===s.treino);return ts[(i+1)%ts.length]||ts[0]}
 function iniciar(tid){
  const t=tById(tid);if(!t)return;
- S.draft={ativo:true,id:'s-'+Date.now(),type:'sessao',treino:t.id,ini:Date.now(),upd:Date.now(),mob:false,ex:t.ex.map((e,ei)=>{const g=sugest(e);const q=aqc();return{wu:temAq(e,ei)?Array.from({length:q.series},()=>({kg:g.kg===''?'':roundInc(num(g.kg)*.5,e.inc),reps:q.reps,ok:false})):[],id:e.id,nome:e.nome,series:e.series,reps:e.reps,desc:e.desc,inc:e.inc,nota:'',sets:Array.from({length:e.series},()=>({kg:g.kg===''?'':g.kg,reps:e.reps,ok:false}))}})};
+ S.draft={ativo:true,id:'s-'+Date.now(),type:'sessao',treino:t.id,ini:Date.now(),upd:Date.now(),mob:false,ex:t.ex.map((e,ei)=>{const g=sugest(e);const q=aqc();return{wu:temAq(e,ei)?q.sets.map(w=>({kg:g.kg===''?'':roundInc(num(g.kg)*w.pct/100,e.inc),reps:w.reps,pct:w.pct,ok:false})):[],id:e.id,nome:e.nome,series:e.series,reps:e.reps,desc:e.desc,inc:e.inc,nota:'',sets:Array.from({length:e.series},()=>({kg:g.kg===''?'':g.kg,reps:e.reps,ok:false}))}})};
  put('draft',S.draft);agoraEnvia();wake();go('treino');
 }
 function agoraEnvia(fim){if(!ALUNO||!SUPA||!TOKEN)return;const D=S.draft;
@@ -466,7 +482,7 @@ function vTreino(){
   h+=`<section class="card ex${ok?' done':''}"><h4>${i+1}. ${esc(e.nome)}</h4><div class="z">${e.series}×${e.reps} · descanso ${mmss(e.desc)}</div>
   ${media(vidOf(e.id))}${vbar(e.id,e.nome)}
   ${lt?`<div class="sm mu" style="margin-top:4px">${esc(lt)}</div>`:''}<span class="sug ${g.c}">${esc(g.t)}</span>
-  ${(e.wu||[]).length?`<div class="wu"><b>Aquecimento</b> · ${e.wu.length}×${e.wu[0].reps} com peso baixo · descanso ${mmss(aqc().desc)}</div><div class="sets" style="margin-bottom:10px">${e.wu.map((x,j)=>row(x,i,j,1,e)).join('')}</div><div class="wu"><b>Séries válidas</b></div>`:''}
+  ${(e.wu||[]).length?`<div class="wu" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1"><b>Aquecimento</b> · ${e.wu.map(x=>x.reps+'×'+(x.pct??50)+'%').join(' · ')} · descanso ${mmss(aqc().desc)}${aqc().obrig?' · obrigatório':''}</span>${!aqc().obrig&&e.wu.some(x=>!x.ok)?`<button class="mini" data-act="aqpular" data-e="${i}">Pular aquecimento</button>`:''}</div><div class="sets" style="margin-bottom:10px">${e.wu.map((x,j)=>row(x,i,j,1,e)).join('')}</div><div class="wu"><b>Séries válidas</b></div>`:''}
   <div class="lbl"><span>#</span><span>${e.inc?'kg':'kg extra'}</span><span>reps</span><span></span></div>
   <div class="sets">${e.sets.map((x,j)=>row(x,i,j,0,e)).join('')}</div>
   <input class="nt" data-f="nota" data-e="${i}" value="${esc(e.nota)}" placeholder="Anotação (banco, ajuste, sensação…)" aria-label="Anotação"></section>`;
@@ -526,14 +542,12 @@ function vPlano(){
  plano().forEach((t,ti)=>{
   h+=`<details class="card pt"><summary>${plate(t,48)}<div style="flex:1"><b>Treino ${esc(t.id)}</b><div class="sm mu">${esc(t.nome)} · ${t.ex.length} exercícios</div></div></summary>
   <label class="sm mu">Nome do treino<input data-pf="tnome" data-t="${ti}" value="${esc(t.nome)}"></label>
-  ${t.ex.map((e,i)=>`<div class="pe">${media(e.vid)}${vbar(e.id,e.nome)}<label>Exercício<input data-pf="nome" data-t="${ti}" data-i="${i}" value="${esc(e.nome)}"></label>
+  ${t.ex.map((e,i)=>`<div class="pe">${media(e.vid)}${vbar(e.id,e.nome)}<label>Exercício<input data-pf="nome" data-t="${ti}" data-i="${i}" value="${esc(e.nome)}"></label><label>Aquecimento<select data-pf="aq" data-t="${ti}" data-i="${i}">${aqOpt(e.aq)}</select></label>
   <div class="g"><label>Séries<input inputmode="numeric" data-pf="series" data-t="${ti}" data-i="${i}" value="${e.series}"></label><label>Reps<input inputmode="numeric" data-pf="reps" data-t="${ti}" data-i="${i}" value="${e.reps}"></label><label>Descanso (s)<input inputmode="numeric" data-pf="desc" data-t="${ti}" data-i="${i}" value="${e.desc}"></label><label>+kg<input inputmode="decimal" data-pf="inc" data-t="${ti}" data-i="${i}" value="${String(e.inc).replace('.',',')}"></label></div>
   <div class="bt"><button data-act="up" data-t="${ti}" data-i="${i}" aria-label="Subir">↑</button><button data-act="dn" data-t="${ti}" data-i="${i}" aria-label="Descer">↓</button><button data-act="rm" data-t="${ti}" data-i="${i}">Remover</button></div></div>`).join('')}
   <div class="row" style="margin-top:10px"><button class="btn g" data-act="add" data-t="${ti}">+ Exercício</button><button class="btn g" data-act="copiar" data-t="${ti}">Copiar treino</button></div></details>`;
  });
- h+=`<div class="sec"><h3>Aquecimento</h3><div class="card"><div class="pe" style="border:0;padding:0"><div class="g"><label>Séries<input inputmode="numeric" id="aqs" value="${aqc().series}"></label><label>Reps<input inputmode="numeric" id="aqr" value="${aqc().reps}"></label><label>Descanso (s)<input inputmode="numeric" id="aqd" value="${aqc().desc}"></label><label>Peso<input value="50%" disabled></label></div>
- <label class="sm mu">Fazer aquecimento em<select id="aqm"><option value="todos"${aqc().modo==='todos'?' selected':''}>Todos os exercícios com carga</option><option value="primeiro"${aqc().modo==='primeiro'?' selected':''}>Só no primeiro exercício do treino</option></select></label>
- <p class="sm mu" style="margin:0">A carga do aquecimento vem preenchida com metade da carga das séries válidas. Abdominais não têm aquecimento. Para desligar, coloque 0 em Séries. Vale para os próximos treinos que você começar.</p></div></div></div>`;
+ h+=`<div class="sec"><h3>Aquecimento</h3><div class="card">${aqHTML(aqc())}<p class="sm mu" style="margin:8px 0 0">Vale para os próximos treinos que você começar.</p></div></div>`;
  h+=`<div class="sec"><h3>Gasto calórico</h3><div class="card"><div class="row"><label class="sm mu">Seu peso (kg)<input inputmode="decimal" id="cfgp" value="${String(cfg().peso).replace('.',',')}"></label><label class="sm mu">Intensidade da musculação<select id="cfgm"><option value="3.5"${cfg().met==3.5?' selected':''}>Moderada (3,5 MET)</option><option value="5"${cfg().met==5?' selected':''}>Forte (5,0 MET)</option><option value="6"${cfg().met==6?' selected':''}>Muito forte (6,0 MET)</option></select></label></div>
  <p class="sm mu" style="margin-bottom:0">Estimativa: MET × peso × horas (Compêndio de Atividades Físicas). Em treinos de força com descanso longo, a maior parte do tempo é pausa, por isso o padrão é moderada. Cardio: caminhada 4,3 · esteira 3,8 · bike 5,8 · corrida 7,0 MET. Se você digitar as calorias do relógio no fim do treino, o app usa esse número no lugar da estimativa.</p></div></div>`;
  h+=`<div class="sec"><h3>Backup</h3><div class="card"><p class="sm mu" style="margin-top:0">Copie e guarde este texto (no WhatsApp ou e-mail para você mesmo). Para restaurar, cole no campo e toque em Importar.</p>
@@ -630,10 +644,12 @@ document.addEventListener('click',ev=>{
   unlock();if(S.draft&&S.draft.treino===b.dataset.t){wake();go('treino');return}iniciar(b.dataset.t);return}
  if(a==='anam'){go('anam');return}
  if(a==='cont'){unlock();wake();go('treino');return}
+ if(aqClick(a,b)){if(!ALUNO){cfg().aq=aqLer();put('plan',{plan:S.plan})}return}
+ if(a==='aqpular'){const e=S.draft.ex[+b.dataset.e];e.wu=(e.wu||[]).filter(x=>x.ok);e.wuPulou=true;saveDraft();agoraEnvia();render();return}
  if(a==='ok'&&b.dataset.w){unlock();const e=S.draft.ex[+b.dataset.e],x=e.wu[+b.dataset.s];x.ok=!x.ok;saveDraft();
   if(x.ok){const nx=e.wu.findIndex(y=>!y.ok);startRest(aqc().desc,nx>=0?'Próximo: aquecimento '+(nx+1):'Agora: séries válidas')}
   agoraEnvia();render();return}
- if(a==='ok'){unlock();const e=S.draft.ex[+b.dataset.e],x=e.sets[+b.dataset.s];x.ok=!x.ok;saveDraft();
+ if(a==='ok'){unlock();const e=S.draft.ex[+b.dataset.e],x=e.sets[+b.dataset.s];if(!x.ok&&aqc().obrig&&(e.wu||[]).some(y=>!y.ok)){toast('Faça o aquecimento antes das séries válidas.');return}x.ok=!x.ok;saveDraft();
   if(x.ok){const nx=e.sets.findIndex(y=>!y.ok);const ei=+b.dataset.e;let lb;if(nx>=0)lb='Próxima: série '+(nx+1);else{const ne=S.draft.ex.slice(ei+1).find(z=>z.sets.some(y=>!y.ok));lb=ne?'Próximo: '+((ne.wu||[]).some(y=>!y.ok)?'aquecimento de ':'')+ne.nome:'Última série feita!'}
    if(nx>=0||S.draft.ex.slice(ei+1).some(z=>z.sets.some(y=>!y.ok)))startRest(e.desc,lb);else stopRest();
    if(x.kg!==''&&nx>=0){for(let k=nx;k<e.sets.length;k++)if(!e.sets[k].ok&&e.sets[k].kg==='')e.sets[k].kg=x.kg}}
@@ -657,7 +673,7 @@ document.addEventListener('click',ev=>{
  if(a==='dn'&&i<T.ex.length-1){[T.ex[i+1],T.ex[i]]=[T.ex[i],T.ex[i+1]];savePlan(true);return}
  if(a==='rm'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Confirmar';b.style.color='var(--acc)';return}T.ex.splice(i,1);savePlan(true);return}
  if(a==='add'){T.ex.push(E('x'+Date.now().toString(36),'Novo exercício','',2.5));savePlan(true);return}
- if(a==='copiar'){const txt='Treino '+T.id+' – '+T.nome+'\n'+T.ex.map((e,k)=>(k+1)+'. '+e.nome+' — '+(temAq(e,k)?'aquecimento '+aqc().series+'×'+aqc().reps+' (descanso '+mmss(aqc().desc)+') + ':'')+e.series+'×'+e.reps+', descanso '+mmss(e.desc)).join('\n');copy(txt,b,'Lista copiada');return}
+ if(a==='copiar'){const txt='Treino '+T.id+' – '+T.nome+'\n'+T.ex.map((e,k)=>(k+1)+'. '+e.nome+' — '+(temAq(e,k)?'aquecimento '+aqc().sets.map(w=>w.reps+'×'+w.pct+'%').join(', ')+' (descanso '+mmss(aqc().desc)+') + ':'')+e.series+'×'+e.reps+', descanso '+mmss(e.desc)).join('\n');copy(txt,b,'Lista copiada');return}
  if(a==='exp'){copy(JSON.stringify({app:'treino55',v:1,plan:S.plan,sessions:S.sessions,cardio:S.cardio}),b,'Backup copiado');$('#bk').value=JSON.stringify({app:'treino55',v:1,plan:S.plan,sessions:S.sessions,cardio:S.cardio});return}
  if(a==='imp'){try{const o=JSON.parse($('#bk').value);if(!o||o.app!=='treino55')throw 0;if(o.plan&&o.plan.treinos){S.plan=o.plan;put('plan',{plan:S.plan})}
   const ids=new Set(S.sessions.map(s=>s.id));(o.sessions||[]).forEach(s=>{if(s&&s.id&&!ids.has(s.id)){s.type='sessao';S.sessions.push(s);put(s.id,s)}});
@@ -684,15 +700,14 @@ document.addEventListener('change',ev=>{
  if(isNum(el)&&el.dataset.old!==undefined&&el.value.trim()==='')el.value=el.dataset.old;
  if(el.id==='chs'){chEx=el.value;render();return}
  if(el.id==='cfgp'){const v=num(el.value);if(v>30&&v<300){cfg().peso=v;put('plan',{plan:S.plan})}return}
- if(['aqs','aqr','aqd'].includes(el.id)){const k={aqs:'series',aqr:'reps',aqd:'desc'}[el.id];aqc()[k]=Math.max(el.id==='aqr'?1:0,Math.round(num(el.value)));put('plan',{plan:S.plan});return}
- if(el.id==='aqm'){aqc().modo=el.value;put('plan',{plan:S.plan});return}
+ if(el.closest&&el.closest('.aqed')){cfg().aq=aqLer();put('plan',{plan:S.plan});if(el.id==='aqm'){const c=document.querySelector('.aqcorpo');if(c)c.hidden=el.value==='nenhum'}return}
  if(el.id==='cfgm'){cfg().met=num(el.value);put('plan',{plan:S.plan});return}
  if(el.dataset.up){upload(el);return}
  if(el.dataset.pf){const T=plano()[+el.dataset.t];const f=el.dataset.pf;
-  if(f==='tnome')T.nome=el.value.trim()||T.nome;else{const e=T.ex[+el.dataset.i];if(f==='nome')e[f]=el.value.trim();else{const v=num(el.value);e[f]=f==='inc'?Math.max(0,v):Math.max(f==='desc'?0:1,Math.round(v))}}
+  if(f==='tnome')T.nome=el.value.trim()||T.nome;else{const e=T.ex[+el.dataset.i];if(f==='nome')e[f]=el.value.trim();else if(f==='aq'){if(el.value)e.aq=el.value;else delete e.aq}else{const v=num(el.value);e[f]=f==='inc'?Math.max(0,v):Math.max(f==='desc'?0:1,Math.round(v))}}
   clearTimeout(pt);pt=setTimeout(()=>put('plan',{plan:S.plan}),600);return}
  if(el.dataset.f&&S.draft){const e=S.draft.ex[+el.dataset.e];const f=el.dataset.f;
-  if(f==='nota')e.nota=el.value;else{const w=!!el.dataset.w,x=(w?e.wu:e.sets)[+el.dataset.s];if(f==='kg'){x.kg=el.value.trim()===''?'':num(el.value);if(!w&&x.kg!=='')e.sets.forEach(y=>{if(!y.ok&&y.kg==='')y.kg=x.kg});if(!w&&x.kg!==''&&e.wu)e.wu.forEach(y=>{if(!y.ok&&y.kg==='')y.kg=roundInc(x.kg*.5,e.inc)})}else x.reps=Math.max(0,Math.round(num(el.value)))}
+  if(f==='nota')e.nota=el.value;else{const w=!!el.dataset.w,x=(w?e.wu:e.sets)[+el.dataset.s];if(f==='kg'){x.kg=el.value.trim()===''?'':num(el.value);if(!w&&x.kg!=='')e.sets.forEach(y=>{if(!y.ok&&y.kg==='')y.kg=x.kg});if(!w&&x.kg!==''&&e.wu)e.wu.forEach(y=>{if(!y.ok&&y.kg==='')y.kg=roundInc(x.kg*(y.pct??50)/100,e.inc)})}else x.reps=Math.max(0,Math.round(num(el.value)))}
   saveDraft();if(f==='kg'){const ei=el.dataset.e;document.querySelectorAll('input[data-f=kg][data-e="'+ei+'"]').forEach(inp=>{const arr=inp.dataset.w?e.wu:e.sets;const y=arr&&arr[+inp.dataset.s];if(y&&inp!==el)inp.value=String(y.kg).replace('.',',')})}}
 });
 document.addEventListener('submit',ev=>{if(ev.target.id!=='fanam')return;ev.preventDefault();const v=anamLer(ev.target);const f=anamFaltando(v);
