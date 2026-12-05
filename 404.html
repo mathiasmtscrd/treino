@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treino</title>
+<script>
+// Qualquer endereço errado dentro do site volta para o painel, mantendo o código de confirmação do e-mail.
+(function(){var h=location.hash||'',q=location.search||'';
+ var base=location.pathname.indexOf('/treino')===0?'/treino/':'/';
+ var alvo=(h.indexOf('access_token')>-1||h.indexOf('error')>-1||q.indexOf('code=')>-1)?'painel.html':'painel.html';
+ location.replace(base+alvo+q+h)})();
+</script></head>
+<body style="font-family:system-ui;background:#121315;color:#eee;display:grid;place-items:center;min-height:100vh;margin:0">
+<p>Abrindo o painel… <a href="/treino/painel.html" style="color:#e23a2f">toque aqui se não abrir</a>.</p>
+</body></html>
