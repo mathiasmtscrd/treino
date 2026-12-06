@@ -41,6 +41,12 @@ textarea{min-height:90px}
 .mu{color:var(--mu)}.sm{font-size:14px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .sw{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 14px}.sw button,.swx{width:44px;height:44px;border-radius:50%;border:3px solid var(--pn);box-shadow:0 0 0 1.5px var(--ln);padding:0}.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.swx{overflow:hidden;position:relative;display:inline-block;background:conic-gradient(#e23a2f,#e0a800,#1f9d55,#2563c9,#7b3fa0,#d63384,#e23a2f)}.swx input{opacity:0;position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;min-height:0;cursor:pointer}
+.calm .calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calm .calh b{font-size:18px}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.calg .cw{font-size:12px;color:var(--mu);text-align:center}
+.calg .cd{aspect-ratio:1;border-radius:8px;background:color-mix(in srgb,var(--ln) 60%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:13px}
+.calg .cd b{font-weight:600}.calg .cd em{font-style:normal;font-size:11px;font-weight:700}
+.calg .cd.on{background:var(--acc);color:var(--onacc,#fff)}.calg .cd.cc{background:var(--ok);color:#fff}.calg .cd.hj{outline:2px solid var(--ink);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -157,27 +163,27 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .anf h3{font-family:"Barlow Condensed",sans-serif;font-size:26px;margin:22px 0 4px}.anf .ad{font-size:14px;color:var(--mu);margin:0 0 8px}
 .af{padding:10px 0;border-bottom:1px solid var(--ln)}.af>.al{display:block;font-weight:600;margin-bottom:6px;font-size:16px}
 .af textarea{min-height:70px;font-family:inherit;font-size:16px}
-.yn{display:flex;gap:8px}.yn label,.ch label{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border:1.5px solid var(--ln);border-radius:99px;cursor:pointer;font-weight:600;font-size:15px}
+.yn{display:flex;gap:8px}.yn.rd{flex-wrap:wrap}.yn.rd label{padding:0 12px}.yn label,.ch label{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px;border:1.5px solid var(--ln);border-radius:99px;cursor:pointer;font-weight:600;font-size:15px}
 .yn input,.ch input{width:auto;min-height:0;margin:0;accent-color:var(--acc)}
 .yn label:has(input:checked),.ch label:has(input:checked){border-color:var(--ink);background:var(--ink);color:var(--bg)}
 .ch{display:flex;flex-wrap:wrap;gap:8px}.ck1{display:flex;gap:10px;align-items:flex-start;font-weight:500}.ck1 input{width:22px;height:22px;min-height:0;margin-top:2px;flex:none;accent-color:var(--acc)}
 .ar dl{margin:0}.ar dt{font-size:13px;color:var(--mu);margin-top:8px}.ar dd{margin:0;white-space:pre-line}
 </style>`);
-function anamForm(v){v=v||{};return'<div class="anf">'+ANAM.map(s=>`<h3>${esc(s.t)}</h3>${s.d?`<p class="ad">${esc(s.d)}</p>`:''}`+s.f.map(f=>{const x=v[f.k],id='ak_'+f.k;
+function anamForm(v,SC){v=v||{};return'<div class="anf">'+(SC||ANAM).map(s=>`<h3>${esc(s.t)}</h3>${s.d?`<p class="ad">${esc(s.d)}</p>`:''}`+s.f.map(f=>{const x=v[f.k],id='ak_'+f.k;
  let c='';
  if(f.tp==='txt'||f.tp==='num'||f.tp==='date')c=`<input id="${id}" ${f.tp==='num'?'inputmode="decimal"':f.tp==='date'?'type="date"':''} value="${esc(x??'')}">`;
  else if(f.tp==='area')c=`<textarea id="${id}">${esc(x??'')}</textarea>`;
  else if(f.tp==='sel')c=`<select id="${id}"><option value="">Escolha</option>${f.o.map(o=>`<option${x===o?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
- else if(f.tp==='yn')c=`<div class="yn">${['Não','Sim'].map(o=>`<label><input type="radio" name="${id}" value="${o}"${x===o?' checked':''}>${o}</label>`).join('')}</div>`;
+ else if(f.tp==='yn'||f.tp==='radio')c=`<div class="yn${f.tp==='radio'?' rd':''}">${(f.tp==='radio'?f.o:['Não','Sim']).map(o=>`<label><input type="radio" name="${id}" value="${o}"${x===o?' checked':''}>${o}</label>`).join('')}</div>`;
  else if(f.tp==='multi')c=`<div class="ch">${f.o.map(o=>`<label><input type="checkbox" name="${id}" value="${esc(o)}"${Array.isArray(x)&&x.includes(o)?' checked':''}>${esc(o)}</label>`).join('')}</div>`;
  else if(f.tp==='check')return`<div class="af" data-k="${f.k}" data-tp="check"><label class="ck1"><input type="checkbox" id="${id}"${x?' checked':''}><span>${esc(f.l)}</span></label></div>`;
  return`<div class="af" data-k="${f.k}" data-tp="${f.tp}"><label class="al" for="${id}">${esc(f.l)}</label>${c}</div>`}).join('')).join('')+'</div>'}
 function anamLer(root){const v={};root.querySelectorAll('.af').forEach(d=>{const k=d.dataset.k,tp=d.dataset.tp,id='ak_'+k;
- if(tp==='yn'){const r=d.querySelector('input:checked');if(r)v[k]=r.value}
+ if(tp==='yn'||tp==='radio'){const r=d.querySelector('input:checked');if(r)v[k]=r.value}
  else if(tp==='multi'){const a=[...d.querySelectorAll('input:checked')].map(i=>i.value);if(a.length)v[k]=a}
  else if(tp==='check')v[k]=!!d.querySelector('#'+id).checked;
  else{const el=d.querySelector('#'+id);const s=(el.value||'').trim();if(s)v[k]=tp==='num'?(parseFloat(s.replace(',','.'))||s):s}});return v}
-function anamFaltando(v){return ANAM.flatMap(s=>s.f).filter(f=>f.req&&!v[f.k]).map(f=>f.l)}
+function anamFaltando(v,SC){return (SC||ANAM).flatMap(s=>s.f).filter(f=>f.req&&!v[f.k]).map(f=>f.l)}
 function anamFlags(v){if(!v)return[];const o=[];const pq=['pq1','pq2','pq3','pq4','pq5','pq6','pq7'].filter(k=>v[k]==='Sim');
  if(pq.length)o.push(['','PAR-Q com '+pq.length+' resposta(s) “sim”: peça liberação médica antes de treinar pesado']);
  const dz=(v.doencas||[]).filter(x=>x!=='Nenhuma');if(dz.length)o.push(['w','Saúde: '+dz.join(', ')]);
@@ -187,9 +193,71 @@ function anamFlags(v){if(!v)return[];const o=[];const pq=['pq1','pq2','pq3','pq4
  if(v.fuma==='Sim')o.push(['w','Fumante']);
  return o}
 function anamIdade(v){if(!v||!v.nasc)return null;const n=new Date(v.nasc+'T12:00:00'),h=new Date();let i=h.getFullYear()-n.getFullYear();if(h<new Date(h.getFullYear(),n.getMonth(),n.getDate()))i--;return i}
-function anamResumo(v){if(!v)return'';return'<div class="ar">'+ANAM.filter(s=>s.t!=='Declaração').map(s=>{const it=s.f.filter(f=>v[f.k]!=null&&v[f.k]!==''&&!(Array.isArray(v[f.k])&&!v[f.k].length));if(!it.length)return'';
+function anamResumo(v,SC){if(!v)return'';return'<div class="ar">'+(SC||ANAM).filter(s=>s.t!=='Declaração').map(s=>{const it=s.f.filter(f=>v[f.k]!=null&&v[f.k]!==''&&!(Array.isArray(v[f.k])&&!v[f.k].length));if(!it.length)return'';
  return`<h3 style="font-family:'Barlow Condensed',sans-serif;font-size:24px;margin:18px 0 0">${esc(s.t)}</h3><dl>${it.map(f=>{let x=v[f.k];if(Array.isArray(x))x=x.join(', ');if(typeof x==='number')x=x.toLocaleString('pt-BR');if(f.tp==='date'&&x)x=new Date(x+'T12:00:00').toLocaleDateString('pt-BR')+(f.k==='nasc'?' ('+anamIdade(v)+' anos)':'');
   const alerta=f.tp==='yn'&&x==='Sim'&&f.k.startsWith('pq');return`<dt>${esc(f.l)}</dt><dd${alerta?' style="color:var(--acc);font-weight:700"':''}>${esc(x)}</dd>`}).join('')}</dl>`}).join('')+'</div>'}
+
+/* ---------- feedback (treino → professor; app → criador do app) ---------- */
+const FBT=[
+ {t:'Como estão os treinos',f:[
+  {k:'dific',l:'Os treinos estão',tp:'radio',o:['Muito fáceis','Fáceis','Na medida','Difíceis','Pesados demais'],req:1},
+  {k:'volume',l:'A quantidade de séries e exercícios',tp:'radio',o:['Pouca: dá para fazer mais','Na medida','Demais: não consigo terminar bem'],req:1},
+  {k:'descanso',l:'O descanso entre as séries',tp:'radio',o:['Curto demais','Na medida','Longo demais'],req:1},
+  {k:'aquec',l:'O aquecimento',tp:'radio',o:['Pouco','Na medida','Demais / desnecessário','Não faço']},
+  {k:'tempo',l:'Quanto tempo você tem por treino?',tp:'radio',o:['Até 45 min','45 a 60 min','60 a 90 min','Mais de 90 min'],req:1},
+  {k:'dias',l:'Quantos dias por semana você consegue treinar de verdade?',tp:'radio',o:['2','3','4','5','6'],req:1}]},
+ {t:'Corpo e recuperação',f:[
+  {k:'recup',l:'Como você chega no treino seguinte?',tp:'radio',o:['Recuperado','Às vezes cansado','Quase sempre cansado ou dolorido'],req:1},
+  {k:'dor',l:'Sentiu dor ou desconforto em algum exercício?',tp:'yn',req:1},
+  {k:'dor_txt',l:'Se sim: em qual exercício e onde dói?',tp:'txt'},
+  {k:'sono',l:'Seu sono nas últimas semanas',tp:'radio',o:['Ruim','Regular','Bom']}]},
+ {t:'Objetivo e preferências',f:[
+  {k:'foco',l:'Seu foco agora',tp:'radio',o:['Ganhar massa','Ganhar força','Emagrecer','Condicionamento','Saúde e bem-estar']},
+  {k:'prior',l:'Quer dar mais atenção a',tp:'multi',o:['Peito','Costas','Ombros','Braços','Pernas','Glúteos','Abdômen','Nada em especial']},
+  {k:'trocar',l:'Algum exercício que quer trocar ou não gosta?',tp:'txt'},
+  {k:'incluir',l:'Algum exercício que gostaria de incluir?',tp:'txt'},
+  {k:'result',l:'Está satisfeito com seus resultados?',tp:'radio',o:['Insatisfeito','Pouco','Satisfeito','Muito satisfeito'],req:1},
+  {k:'obs',l:'Algo mais para o seu treinador?',tp:'area'}]}];
+const FBA=[
+ {t:'Sobre o app',d:'Estas respostas vão direto para quem criou o app, para melhorar o sistema.',f:[
+  {k:'nps',l:'De 0 a 10, quanto você recomendaria este app para um amigo?',tp:'radio',o:['0','1','2','3','4','5','6','7','8','9','10']},
+  {k:'facil',l:'O app é fácil de usar?',tp:'radio',o:['Muito difícil','Difícil','Ok','Fácil','Muito fácil']},
+  {k:'aviso',l:'O aviso do fim do descanso',tp:'radio',o:['Funciona bem','Às vezes falha','Não funciona','Não uso']},
+  {k:'gosta',l:'O que você mais gosta?',tp:'txt'},
+  {k:'melhorar',l:'O que falta ou poderia melhorar?',tp:'area'},
+  {k:'bug',l:'Teve algum problema ou erro? Conte o que aconteceu',tp:'area'}]}];
+const FBP=[
+ {t:'Sobre o painel e o app',d:'Vai direto para o criador do app.',f:[
+  {k:'nps',l:'De 0 a 10, quanto você recomendaria o painel para outro professor?',tp:'radio',o:['0','1','2','3','4','5','6','7','8','9','10'],req:1},
+  {k:'facil',l:'O painel é fácil de usar?',tp:'radio',o:['Muito difícil','Difícil','Ok','Fácil','Muito fácil']},
+  {k:'util',l:'O painel ajuda a acompanhar seus alunos?',tp:'radio',o:['Pouco','Mais ou menos','Muito']},
+  {k:'alunos_gostam',l:'Seus alunos gostam do app?',tp:'radio',o:['Não','Mais ou menos','Sim','Ainda não sei']},
+  {k:'falta',l:'Qual recurso faria mais diferença para você?',tp:'area'},
+  {k:'bug',l:'Algum problema ou erro?',tp:'area'},
+  {k:'preco',l:'Quanto você acha justo pagar por mês?',tp:'radio',o:['Até R$ 20','R$ 20 a 40','R$ 40 a 70','Mais de R$ 70']}]}];
+/* Sugestões automáticas para o professor, a partir das respostas do treino */
+function fbSugestoes(v,a){if(!v)return[];const o=[],P=(a&&a.plano)||{},T=P.treinos||[],meta=P.meta||5;
+ const dur=t=>Math.round(t.ex.reduce((n,e)=>n+e.series*((e.desc||90)+40),0)/60);const dmax=T.length?Math.max(...T.map(dur)):0;
+ const tmax={'Até 45 min':45,'45 a 60 min':60,'60 a 90 min':90,'Mais de 90 min':999}[v.tempo];
+ const pesado=v.dific==='Difíceis'||v.dific==='Pesados demais'||v.volume&&v.volume.startsWith('Demais')||v.recup==='Quase sempre cansado ou dolorido';
+ const leve=(v.dific==='Muito fáceis'||v.dific==='Fáceis')&&v.volume&&v.volume.startsWith('Pouca');
+ if(v.dor==='Sim')o.push({n:'⚠️',t:'Dor ou desconforto'+(v.dor_txt?': '+v.dor_txt:'')+'. Revise a execução ou troque o exercício.'});
+ if(pesado)o.push({t:'Treino pesado para o aluno ('+[v.dific,v.recup].filter(Boolean).join(', ')+'). Reduza o volume.',a:'series-1',b:'−1 série nos exercícios com 4 ou mais'});
+ if(leve)o.push({t:'Aluno acha o treino leve e com pouco volume.',a:'series+1',b:'+1 série nos exercícios com carga'});
+ if(v.descanso==='Curto demais')o.push({t:'Descanso curto demais para o aluno.',a:'desc+30',b:'+30 s de descanso em todos'});
+ if(v.descanso==='Longo demais')o.push({t:'Descanso longo demais para o aluno.',a:'desc-30',b:'−30 s de descanso em todos'});
+ if(v.dias&&+v.dias!==meta)o.push({t:'Consegue treinar '+v.dias+' dias por semana (meta atual: '+meta+').'+(T.length>+v.dias?' O plano tem '+T.length+' treinos: considere uma divisão menor.':''),a:'meta:'+v.dias,b:'Meta de '+v.dias+' treinos por semana'});
+ if(tmax&&dmax>tmax){const t='O treino mais longo leva uns '+dmax+' min, mas o aluno tem '+v.tempo.toLowerCase()+'.';if(v.descanso==='Curto demais')o.push({t:t+' Como ele acha o descanso curto, tire 1 ou 2 exercícios dos treinos mais longos.'});else if(pesado)o.push({t:t+' Reduzir séries (acima) também encurta o treino.'});else o.push({t,a:'desc-30',b:'−30 s de descanso em todos'})}
+ if(v.aquec==='Demais / desnecessário')o.push({t:'Acha o aquecimento excessivo.',a:'aq:primeiro',b:'Aquecer só no 1º exercício'});
+ if(v.aquec==='Pouco')o.push({t:'Acha o aquecimento pouco.',a:'aq:todos',b:'Aquecer em todos os exercícios'});
+ if(v.aquec==='Não faço')o.push({t:'Não faz o aquecimento.',a:'aq:obrig',b:'Tornar o aquecimento obrigatório'});
+ if(v.trocar)o.push({t:'Quer trocar: '+v.trocar});
+ if(v.incluir)o.push({t:'Quer incluir: '+v.incluir});
+ if(Array.isArray(v.prior)&&!v.prior.includes('Nada em especial'))o.push({t:'Quer priorizar: '+v.prior.join(', ')+'.'});
+ if(v.foco)o.push({t:'Foco atual: '+v.foco+'. '+({'Ganhar força':'Séries de 3 a 6 reps com descanso de 2 a 3 min.','Ganhar massa':'Séries de 6 a 12 reps com descanso de 60 a 120 s.','Emagrecer':'Mantenha a força e aumente o cardio semanal.','Condicionamento':'Descansos curtos e circuitos.','Saúde e bem-estar':'Volume moderado e constância.'}[v.foco]||'')});
+ if(v.sono==='Ruim')o.push({t:'Sono ruim: a recuperação pode estar prejudicada.'});
+ if(v.result==='Insatisfeito'||v.result==='Pouco')o.push({n:'💬',t:'Pouco satisfeito com os resultados: vale uma conversa.'});
+ return o}
 
 const MODELO=Object.assign(clone(PLANO),{cfg:{aq:{series:2,reps:15,desc:60,modo:'todos'}},meta:5,metaCardio:150,orient:''});
 const CORES=['#e23a2f','#2563c9','#f2b705','#1f9d55','#8a8f98','#7b3fa0','#e46b14'];
@@ -227,6 +295,7 @@ async function carregar(){
  const desde=new Date(Date.now()-150*DAY);
  const [a,s,c,n]=await Promise.all([api('alunos?select=*&order=nome.asc'),api('sessoes?select=id,aluno_id,treino,ini,data,dados&ini=gte.'+desde.toISOString()+'&order=ini.desc&limit=10000'),api('cardio?select=*&data=gte.'+dkey(desde)+'&limit=10000'),api('anamneses?select=*&order=criado.desc&limit=5000')]);
  try{DISPS=await api('aluno_dispositivos?select=*&order=ultimo.desc')||[]}catch(e){DISPS=[]}
+ try{FB=await api('feedbacks?select=*&order=criado.desc&limit=3000')||[]}catch(e){FB=[]}
  AN=(n||[]).sort((x,y)=>new Date(y.criado)-new Date(x.criado));A=a||[];SES=(s||[]).map(x=>Object.assign({},x.dados,{aluno_id:x.aluno_id}));CAR=c||[];carregado=true;
 }
 const aById=id=>A.find(a=>a.id===id);
@@ -239,6 +308,17 @@ const nSets=s=>(s.ex||[]).reduce((n,e)=>n+okSets(e).length,0),totSets=s=>(s.ex||
 const vol=s=>(s.ex||[]).reduce((n,e)=>n+okSets(e).reduce((m,x)=>m+num(x.kg)*x.reps,0),0);
 const kSes=(s,a)=>s.kcalRel?num(s.kcalRel):(s.kcal||Math.round((s.met||3.5)*(s.peso||num(a&&a.cfg&&a.cfg.peso)||80)*((s.fim||s.ini)-s.ini)/3600000));
 const dur=s=>Math.round(((s.fim||s.ini)-s.ini)/60000);
+/* calendário mensal com datas */
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+let calOff=0;
+function calHTML(mapa){const h=new Date(),b=new Date(h.getFullYear(),h.getMonth()+calOff,1),y=b.getFullYear(),m=b.getMonth(),n=new Date(y,m+1,0).getDate(),pad0=(b.getDay()+6)%7,hj=dkey(h);
+ let c='';for(let i=0;i<pad0;i++)c+='<span></span>';
+ let nt=0,nc=0;for(let d=1;d<=n;d++){const k=dkey(new Date(y,m,d)),x=mapa[k];if(x&&x.t)nt++;else if(x&&x.c)nc++;
+  c+=`<span class="cd${x&&x.t?' on':x&&x.c?' cc':''}${k===hj?' hj':''}"${x?` title="${esc((x.t?'Treino '+x.t:'')+(x.c?(x.t?' + ':'')+x.c+' min de cardio':''))}"`:''}><b>${d}</b>${x&&x.t?`<em>${esc(x.t)}</em>`:x&&x.c?'<em>♥</em>':''}</span>`}
+ return`<div class="calm"><div class="calh"><button class="mini" data-act="calprev" aria-label="Mês anterior">‹</button><b>${MESES[m]} ${y}</b><button class="mini" data-act="calnext" aria-label="Próximo mês"${calOff>=0?' disabled':''}>›</button></div>
+ <div class="calg">${['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'].map(d=>`<span class="cw">${d}</span>`).join('')}${c}</div>
+ <p class="sm mu" style="margin:8px 0 0"><b style="color:var(--acc)">■</b> musculação (${nt} dia${nt===1?'':'s'}) &nbsp; <b style="color:var(--ok)">■</b> só cardio (${nc})</p></div>`}
+function calMapa(sessoes,cardio){const m={};(sessoes||[]).forEach(s=>{const k=dkey(s.ini);(m[k]=m[k]||{t:'',c:0}).t=((m[k].t?m[k].t+' ':'')+(s.treino||'✓')).trim()});(cardio||[]).forEach(c=>{(m[c.data]=m[c.data]||{t:'',c:0}).c+=num(c.min)});return m}
 function semana(base){const n=base?new Date(base+'T12:00:00'):new Date();const wd=(n.getDay()+6)%7;const seg=new Date(n.getFullYear(),n.getMonth(),n.getDate()-wd);return Array.from({length:7},(_,i)=>{const d=new Date(seg.getFullYear(),seg.getMonth(),seg.getDate()+i);return{d,k:dkey(d)}})}
 const iniciais=n=>(String(n||'?').replace(/[^\p{L}\s]/gu,'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('')||'?').toUpperCase();
 const linkDe=a=>BASE+(C.aluno||'')+'?t='+encodeURIComponent(a.token);
@@ -254,7 +334,7 @@ function compart(a){const ds=dispDe(a.id),bl=ds.filter(d=>d.bloqueado),mob=[...n
  if(bl.length)out.push('Link compartilhado: tentaram abrir em '+bl.length+' aparelho(s) a mais ('+[...new Set(bl.map(famDe))].join(', ')+')');
  if(mob.length>1)out.push('Link usado em celulares diferentes ('+mob.join(' e ')+'): possível compartilhamento');return out}
 function alertas(a){
- const ss=sesDe(a.id),out=compart(a).map(t=>['',t]);const meta=(a.plano&&a.plano.meta)||5;
+ const ss=sesDe(a.id),out=compart(a).map(t=>['',t]).concat(fbAlertas(a));const meta=(a.plano&&a.plano.meta)||5;
  if(a.anamnese_pedir)out.push(['w','Anamnese liberada, aguardando o aluno']);else if(anDias(a)===null)out.push(['w','Sem anamnese: libere para o aluno']);else if(anDias(a)>=30)out.push(['w','Anamnese vencida (há '+anDias(a)+' dias)']);
  const u=anUlt(a);if(u)anamFlags(u.dados).filter(f=>f[0]==='').forEach(f=>out.push(f));
  if(!ss.length){out.push(['w','Ainda não registrou nenhum treino']);return out}
@@ -359,6 +439,33 @@ function vPagsAdmin(p){const L=PAGS[p.id];
  return L.map(g=>`<div class="sm" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--ln)"><span style="flex:1">${new Date(g.pago_em).toLocaleDateString('pt-BR')} · <b>${brl(g.valor)}</b> · ${g.meses} mês(es) · até ${fmtD(g.ate)}${g.obs?' · '+esc(g.obs):''}</span><button class="mini" type="button" data-act="admpagdel" data-id="${esc(p.id)}" data-g="${esc(g.id)}">Apagar</button></div>`).join('')}
 function cobrarMsg(p){const s=situacao(p),v=valorDe(p),code=pixCode(v);
  return'Olá, '+(p.nome||'').split(' ')[0]+'! '+(s.k==='atraso'?'Sua mensalidade do Painel de Treino ('+brl(v)+') venceu em '+fmtD(p.vencimento)+'.':s.k==='teste'?'Seu teste do Painel de Treino termina em '+new Date(p.teste_ate).toLocaleDateString('pt-BR')+'. Para continuar, a mensalidade é '+brl(v)+'.':'Sua mensalidade do Painel de Treino ('+brl(v)+') vence em '+fmtD(p.vencimento)+'.')+(code?'\n\nPix copia e cola:\n'+code+'\n\nChave Pix: '+CFG.pix_chave:'')+'\n\nDepois é só me mandar o comprovante por aqui. Obrigado!'}
+/* ---------- feedback ---------- */
+let FB=[],FBAPP=null;
+const fbDe=id=>FB.filter(f=>f.aluno_id===id).sort((x,y)=>new Date(y.criado)-new Date(x.criado));
+function fbAplicar(a,ac){const p=clone(a.plano||{});(p.treinos||[]).forEach(t=>(t.ex||[]).forEach(e=>{
+  if(ac==='series-1'&&e.series>=4)e.series--;if(ac==='series+1'&&e.inc>0&&e.series<6)e.series++;
+  if(ac==='desc+30')e.desc=Math.min(600,(e.desc||90)+30);if(ac==='desc-30')e.desc=Math.max(30,(e.desc||90)-30)}));
+ if(ac.startsWith('meta:'))p.meta=+ac.split(':')[1];
+ if(ac.startsWith('aq:')){p.cfg=Object.assign({},p.cfg||{});const q=aqNorm(clone(p.cfg.aq||MODELO.cfg.aq));const m=ac.split(':')[1];if(m==='obrig')q.obrig=true;else q.modo=m;p.cfg.aq=q}
+ return p}
+function vFeedback(a){const L=fbDe(a.id),u=L[0];
+ let h=`<div class="card" style="margin-bottom:14px"><div class="row" style="align-items:center"><div style="flex:1"><b>Questionário de feedback</b><div class="sm mu">${a.feedback_pedir?'Aguardando o aluno responder'+(a.feedback_pedido_em?' (pedido em '+new Date(a.feedback_pedido_em).toLocaleDateString('pt-BR')+')':'')+'. Aparece no app dele na tela Hoje.':'Pergunta ao aluno sobre dificuldade, volume, descanso, tempo, dias disponíveis, dores e objetivo. As respostas viram sugestões de ajuste no plano.'}</div></div>${a.feedback_pedir?'<button class="btn g" data-act="fbcancel">Cancelar pedido</button>':'<button class="btn r" data-act="fbpedir">Pedir feedback ao aluno</button>'}</div></div>`;
+ if(!u)return h+'<div class="empty"><p>O aluno ainda não respondeu nenhum questionário.</p></div>';
+ const sg=fbSugestoes(u.dados,a);
+ h+=`<div class="sec"><h3>Sugestões de ajuste <span class="sm mu" style="font-weight:500">respondido em ${new Date(u.criado).toLocaleDateString('pt-BR')}</span></h3><div class="card">${sg.length?sg.map((x,i)=>`<div class="ln" style="cursor:default;align-items:center"><div class="t"><span>${x.n?x.n+' ':''}${esc(x.t)}</span></div>${x.a?`<button class="mini" data-act="fbapl" data-ac="${esc(x.a)}" style="white-space:nowrap">Aplicar: ${esc(x.b)}</button>`:''}</div>`).join(''):'<p class="mu" style="margin:0">Nada a ajustar: o aluno está satisfeito com o treino.</p>'}<p class="sm mu" style="margin:10px 0 0">"Aplicar" muda o plano do aluno na hora. Confira depois na aba Plano.</p></div></div>`;
+ h+=`<div class="sec"><h3>Respostas</h3><div class="card">${anamResumo(u.dados,FBT)}</div></div>`;
+ if(L.length>1)h+=`<div class="sec"><h3>Anteriores</h3>${L.slice(1).map(f=>`<details class="card" style="margin-bottom:8px"><summary style="cursor:pointer">${new Date(f.criado).toLocaleDateString('pt-BR')} · ${esc(f.dados.dific||'')} · ${esc(f.dados.result||'')}</summary>${anamResumo(f.dados,FBT)}</details>`).join('')}</div>`;
+ return h}
+function fbAlertas(a){const u=fbDe(a.id)[0];if(!u)return[];const d=diasDesde(new Date(u.criado).getTime()),o=[];
+ if(d<=7)o.push(['w','Respondeu o questionário há '+(d===0?'menos de 1 dia':d+' dia(s)')+': veja as sugestões na aba Feedback']);
+ if(d<=30&&u.dados.dor==='Sim')o.push(['','Relatou dor'+(u.dados.dor_txt?': '+u.dados.dor_txt:'')]);return o}
+function vAvaliarApp(){let f='';try{f=localStorage.getItem('fbapp_ok')}catch(e){}
+ return`<details class="card" style="max-width:640px;margin-top:16px"${f?'':' open'}><summary style="cursor:pointer;list-style:none"><b style="font-size:20px">⭐ Avaliar o app</b> <span class="sm mu">${f?'obrigado pela avaliação! Pode mandar outra quando quiser':'2 minutos, vai direto para o criador do app'}</span></summary><form id="fprofa">${anamForm({},FBP)}<p class="sm" id="fpmsg" style="color:var(--acc)"></p><button class="btn r" type="submit">Enviar avaliação</button></form></details>`}
+function vFbApp(){if(FBAPP===null){FBAPP=[];rpcP('admin_feedback_app').then(r=>{FBAPP=r||[];if(pv==='admin')render()}).catch(()=>{});return''}
+ const L=FBAPP;const ns=L.map(f=>parseInt(f.dados&&f.dados.nps)).filter(n=>!isNaN(n));const nps=ns.length?Math.round((ns.filter(n=>n>=9).length-ns.filter(n=>n<=6).length)/ns.length*100):null;
+ const ap=L.filter(f=>f.origem==='aluno').length;
+ return`<div class="sec"><h3>Feedback do app <span class="sm mu" style="font-weight:500">só você vê</span></h3><div class="kpis"><div><b>${L.length}</b><span>respostas</span></div><div><b>${nps==null?'—':nps}</b><span>NPS (−100 a 100)</span></div><div><b>${ap}</b><span>de alunos</span></div><div><b>${L.length-ap}</b><span>de professores</span></div></div>
+ ${L.length?L.slice(0,100).map(f=>`<details class="card" style="margin-top:8px"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center;list-style:none"><span style="flex:1"><b>${f.origem==='professor'?'Professor '+esc(f.professor||''):'Aluno '+esc(f.aluno||'')+' (prof. '+esc(f.professor||'')+')'}</b> <span class="sm mu">${new Date(f.criado).toLocaleDateString('pt-BR')}</span></span>${f.dados&&f.dados.nps!=null?`<span class="chip ${+f.dados.nps>=9?'ok':+f.dados.nps<=6?'no':''}">nota ${esc(f.dados.nps)}</span>`:''}</summary>${anamResumo(f.dados,f.origem==='professor'?FBP:FBA)}</details>`).join(''):'<p class="mu">Ainda sem respostas. Os alunos respondem junto com o questionário do treino, e os professores em Minha conta › Avaliar o app.</p>'}</div>`}
 /* ---------- telas ---------- */
 let BEMVINDO=false;
 (function(){const h=new URLSearchParams(location.hash.slice(1));if(!h.get('access_token')&&!h.get('error_description'))return;
@@ -393,7 +500,7 @@ function vConta(){if(!EU)return'';const t=EU.status==='teste';const dias=Math.ma
  return`<div class="card" style="max-width:640px"><h3 style="font-size:26px;margin-bottom:6px">Minha conta</h3>
  <p style="margin:0 0 12px"><span class="chip ${EU.liberado?'ok':'no'}">${EU.status==='ativo'?'Ativa':t?(EU.liberado?'Teste grátis · '+dias+' dia(s) restante(s)':'Teste terminado'):'Bloqueada'}</span>${EU.plano?' <span class="chip">'+esc(EU.plano)+'</span>':''} <span class="sm mu">${num(EU.alunos_ativos)} aluno(s) ativo(s)${EU.limite_alunos?' de '+EU.limite_alunos:''}</span></p>
  <form id="fconta" style="display:grid;gap:10px"><label class="fl">Nome<input id="pnome" value="${esc(EU.nome||'')}"></label><label class="fl">WhatsApp<input id="ptel" inputmode="tel" value="${esc(EU.telefone||'')}"></label><label class="fl">E-mail<input value="${esc(EU.email||'')}" disabled></label><button class="btn r" type="submit">Salvar</button></form>
- ${suporte('Oi')?`<p class="sm mu" style="margin-bottom:0">Dúvidas ou ajuda: <a href="${esc(suporte('Olá! Preciso de ajuda com o painel de treino.'))}" target="_blank" rel="noopener">suporte no WhatsApp</a></p>`:''}</div>`+vAssinatura()+vTema()}
+ ${suporte('Oi')?`<p class="sm mu" style="margin-bottom:0">Dúvidas ou ajuda: <a href="${esc(suporte('Olá! Preciso de ajuda com o painel de treino.'))}" target="_blank" rel="noopener">suporte no WhatsApp</a></p>`:''}</div>`+vAssinatura()+(EU&&EU.admin?'':vAvaliarApp())+vTema()}
 function vAdmin(){if(!EU||!EU.admin)return'';const st={ativo:'Ativo',teste:'Teste',bloqueado:'Bloqueado'};
  const S2=PROFS.map(p=>({p,s:situacao(p)}));const cnt=k=>S2.filter(x=>x.s.k===k).length;
  const receita=S2.filter(x=>x.p.status==='ativo').reduce((n,x)=>n+valorDe(x.p),0);
@@ -410,7 +517,7 @@ function vAdmin(){if(!EU||!EU.admin)return'';const st={ativo:'Ativo',teste:'Test
   <form class="fadm row" data-id="${esc(p.id)}" style="margin-top:10px"><label class="fl">Situação<select name="status">${['teste','ativo','bloqueado'].map(k=>`<option value="${k}"${p.status===k?' selected':''}>${st[k]}</option>`).join('')}</select></label><label class="fl">Teste até<input type="date" name="teste" value="${esc(fim)}"></label><label class="fl">Renovação (vencimento)<input type="date" name="venc" value="${esc(p.vencimento||'')}"></label><label class="fl">Mensalidade (R$)<input name="valor" inputmode="decimal" placeholder="${String(num(CFG.valor_padrao).toFixed(2)).replace('.',',')} (padrão)" value="${p.valor!=null?String(p.valor).replace('.',','):''}"></label><label class="fl">Limite de alunos<input name="limite" inputmode="numeric" placeholder="sem limite" value="${p.limite_alunos??''}"></label><label class="fl">Plano<input name="plano" value="${esc(p.plano||'')}" placeholder="Ex.: Pro até 30 alunos"></label><label class="fl" style="flex-basis:100%">Observações (combinados)<textarea name="obs">${esc(p.obs||'')}</textarea></label>
   <div class="row" style="flex-basis:100%"><button class="btn g" type="submit">Salvar dados</button><button class="btn g" type="button" data-act="admmais" data-id="${esc(p.id)}">+14 dias de teste</button>${auth&&p.id===auth.uid?'':`<button class="btn g" type="button" data-act="admrm" data-id="${esc(p.id)}" style="color:var(--acc)">Remover professor</button>`}</div></form>
   <div style="margin-top:12px"><b class="sm">Pagamentos</b><div>${vPagsAdmin(p)}</div></div></details>`}).join('');
- return h}
+ return h+vFbApp()}
 function vHoje(){
  const ativos=A.filter(a=>a.ativo);const doDia=SES.filter(s=>dkey(s.ini)===dia);const quem=new Set(doDia.map(s=>s.aluno_id));
  const sem=semana(dia),ks=new Set(sem.map(x=>x.k));const semS=SES.filter(s=>ks.has(dkey(s.ini)));
@@ -425,6 +532,8 @@ function vHoje(){
  <div class="sec"><h3>Não treinou</h3><div class="card">${ativos.filter(a=>!quem.has(a.id)).map(a=>{const ss=sesDe(a.id);const ult=ss[0];const f=semS.filter(s=>s.aluno_id===a.id).length;const meta=(a.plano&&a.plano.meta)||5;
   return`<div class="ln"><div class="av" data-act="abrir" data-id="${esc(a.id)}">${esc(iniciais(a.nome))}</div><div class="t" data-act="abrir" data-id="${esc(a.id)}"><b>${esc(a.nome)}</b><span class="sm mu">${ult?'Último: '+({0:'hoje',1:'ontem'}[diasDesde(ult.ini)]||'há '+diasDesde(ult.ini)+' dias')+' (treino '+esc(ult.treino)+')':'Nunca treinou'} · semana ${f}/${meta}</span></div><a class="btn g" style="flex:none;min-height:40px" target="_blank" rel="noopener" href="${esc(wa(a,'Fala, '+a.nome.split(' ')[0]+'! Bora treinar hoje? Seu treino está no app: '+linkDe(a)))}">Cobrar</a></div>`}).join('')||'<p class="mu" style="margin:0">Todo mundo treinou. 💪</p>'}</div></div></div>`;
  const venc=ativos.filter(anVencida);
+ {const pend=ativos.filter(a=>a.feedback_pedir).length,resp=ativos.filter(a=>{const u=fbDe(a.id)[0];return u&&diasDesde(new Date(u.criado).getTime())<=7});
+ h+=`<div class="sec"><h3>Feedback dos alunos</h3><div class="card"><p style="margin-top:0">${resp.length?'<b>'+resp.length+' aluno(s)</b> responderam nos últimos 7 dias: '+resp.map(a=>`<a href="#" data-act="abrirfb" data-id="${esc(a.id)}">${esc(a.nome.split(' ')[0])}</a>`).join(', ')+'.':'Nenhuma resposta nova.'}${pend?' '+pend+' aguardando resposta.':''}</p><button class="btn g" data-act="fbtodos">Pedir feedback para todos os alunos</button> <span class="sm mu">Dificuldade, volume, descanso, tempo, dores e objetivo, com sugestões de ajuste.</span></div></div>`}
  if(venc.length)h+=`<div class="sec"><h3>Anamnese do mês</h3><div class="card"><p style="margin-top:0">${venc.length} aluno(s) com anamnese vencida ou nunca feita: ${venc.map(a=>esc(a.nome)).join(', ')}.</p><button class="btn r" data-act="liberartodos">Liberar para ${venc.length===1?'este aluno':'todos eles'}</button> <span class="sm mu">Eles só veem o formulário depois que você liberar.</span></div></div>`;
  const al=ativos.map(a=>({a,l:alertas(a)})).filter(x=>x.l.length);
  h+=`<div class="cols"><div class="sec"><h3>Alertas</h3><div class="card">${al.length?al.map(x=>`<div class="ln" data-act="abrir" data-id="${esc(x.a.id)}" style="align-items:flex-start"><div class="av">${esc(iniciais(x.a.nome))}</div><div class="t"><b>${esc(x.a.nome)}</b>${x.l.map(([c,t])=>`<div class="al ${c}">${esc(t)}</div>`).join('')}</div></div>`).join(''):'<p class="mu" style="margin:0">Nenhum alerta.</p>'}</div></div>
@@ -443,11 +552,11 @@ function vAlunos(){
 
 function vAluno(){
  const a=aById(sel);if(!a){pv='alunos';return vAlunos()}
- const tabs=[['resumo','Resumo'],['anamnese','Anamnese'],['treinos','Treinos'],['evolucao','Evolução'],['plano','Plano'],['ajustes','Ajustes']];
+ const tabs=[['resumo','Resumo'],['anamnese','Anamnese'],['feedback','Feedback'],['treinos','Treinos'],['evolucao','Evolução'],['plano','Plano'],['ajustes','Ajustes']];
  let h=`<div class="row" style="margin-top:6px"><a class="btn r" target="_blank" rel="noopener" href="${esc(wa(a,'Fala, '+a.nome.split(' ')[0]+'! Este é o seu app de treino. Abra o link, e no celular use "Adicionar à tela de início" para instalar: '+linkDe(a)))}">Enviar link no WhatsApp</a><button class="btn g" data-act="copiar">Copiar link</button><button class="btn g" data-act="novotoken">Trocar link</button><button class="btn g" data-act="ativo">${a.ativo?'Desativar':'Ativar'}</button><button class="btn g" data-act="excluir" style="color:var(--acc)">Remover aluno</button></div>
  ${C.demo?`<a class="btn w" style="margin-top:8px" href="${esc((C.aluno||'')+'?t='+encodeURIComponent(a.token))}">Abrir o app como este aluno</a>`:''}<p class="sm mu" style="word-break:break-all;margin:8px 0 0">${esc(linkDe(a))}</p>
  <div class="sub">${tabs.map(([k,l])=>`<button data-sub="${k}" aria-current="${sub===k?'page':'false'}">${l}</button>`).join('')}</div>`;
- return h+(sub==='anamnese'?vAnamP(a):sub==='resumo'?vResumo(a):sub==='treinos'?vTreinos(a):sub==='evolucao'?vEvol(a):sub==='plano'?vPlano(a):vAjustes(a))}
+ return h+(sub==='feedback'?vFeedback(a):sub==='anamnese'?vAnamP(a):sub==='resumo'?vResumo(a):sub==='treinos'?vTreinos(a):sub==='evolucao'?vEvol(a):sub==='plano'?vPlano(a):vAjustes(a))}
 
 function vResumo(a){
  const ss=sesDe(a.id),cc=carDe(a.id),sem=semana(),ks=new Set(sem.map(x=>x.k)),meta=(a.plano&&a.plano.meta)||5,mc=(a.plano&&a.plano.metaCardio)||150;
@@ -455,9 +564,9 @@ function vResumo(a){
  const kc=sS.reduce((n,s)=>n+kSes(s,a),0)+sC.reduce((n,c)=>n+num(c.kcal),0);
  const dn=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
  let h=`<div class="kpis"><div><b>${sS.length}/${meta}</b><span>treinos na semana</span></div><div><b>${cmin}/${mc}</b><span>min de cardio</span></div><div><b>${kc.toLocaleString('pt-BR')}</b><span>kcal na semana</span></div><div><b>${ss.length}</b><span>treinos em 150 dias</span></div></div>
- <div class="sec"><h3>Semana</h3><div class="week">${sem.map((x,i)=>`<div class="day"><div class="d">${dn[i]} ${x.d.getDate()}</div><div class="lt">${ss.filter(s=>dkey(s.ini)===x.k).map(s=>esc(s.treino)).join(' ')||'<span class="mu">–</span>'}</div></div>`).join('')}</div></div>`;
+ <div class="sec"><h3>Semana <span class="sm mu" style="font-weight:500">${sem[0].d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})} a ${sem[6].d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</span></h3><div class="week">${sem.map((x,i)=>`<div class="day"><div class="d">${dn[i]}<br>${x.d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})}</div><div class="lt">${ss.filter(s=>dkey(s.ini)===x.k).map(s=>esc(s.treino)).join(' ')||'<span class="mu">–</span>'}</div></div>`).join('')}</div></div>`;
  const hoje=new Date();const ini=new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()-((hoje.getDay()+6)%7)-21);const dS=new Set(ss.map(s=>dkey(s.ini))),dC=new Set(cc.map(c=>c.data));
- h+=`<div class="sec"><h3>Últimas 4 semanas</h3><div class="card"><div class="heat">${Array.from({length:28},(_,i)=>{const k=dkey(new Date(ini.getFullYear(),ini.getMonth(),ini.getDate()+i));return`<i class="${dS.has(k)?'on':dC.has(k)?'c':''}" title="${k}"></i>`}).join('')}</div><p class="sm mu" style="margin:8px 0 0"><b style="color:var(--acc)">■</b> musculação &nbsp; <b style="color:var(--ok)">■</b> só cardio</p></div></div>`;
+ h+=`<div class="sec"><h3>Calendário</h3><div class="card">${calHTML(calMapa(ss,cc))}</div></div>`;
  const al=alertas(a);h+=`<div class="sec"><h3>Alertas</h3>${al.length?al.map(([c,t])=>`<div class="al ${c}">${esc(t)}</div>`).join(''):'<p class="mu">Nenhum alerta.</p>'}</div>`;
  const best={};ss.forEach(s=>(s.ex||[]).forEach(e=>okSets(e).forEach(x=>{const v=e1rm(num(x.kg),x.reps);if(num(x.kg)&&v>(best[e.id]?best[e.id].v:0))best[e.id]={v,n:e.nome}})));
  const rs=Object.values(best).sort((x,y)=>y.v-x.v);if(rs.length)h+=`<div class="sec"><h3>Recordes (1RM estimado)</h3><div class="recs">${rs.map(r=>`<div><b>${fmt(r.v)} kg</b><span class="sm mu">${esc(r.n)}</span></div>`).join('')}</div></div>`;
@@ -536,6 +645,7 @@ function vPlano(a){
   <div class="row"><button class="mini" data-act="eup" data-t="${ti}" data-i="${i}">↑</button><button class="mini" data-act="edn" data-t="${ti}" data-i="${i}">↓</button><button class="mini" data-act="erm" data-t="${ti}" data-i="${i}">Remover</button></div></div>`).join('')}
   <div class="row" style="margin-top:8px"><button class="btn g" data-act="eadd" data-t="${ti}">+ Exercício</button><button class="btn g" data-act="trm" data-t="${ti}">Remover treino ${esc(t.id)}</button></div></details>`});
  h+=`<button class="btn g w" data-act="tadd">+ Treino ${String.fromCharCode(65+ed.treinos.length)}</button>`;
+ h+=`<details class="card" style="margin-top:12px" open><summary style="cursor:pointer;list-style:none"><b style="font-size:18px">🔥 Aquecimento</b> <span class="sm mu">vale para todos os treinos deste aluno; em cada exercício dá para escolher padrão, sempre ou nunca</span></summary><div style="margin-top:10px">${aqHTML(clone((ed.cfg&&ed.cfg.aq)||MODELO.cfg.aq))}</div></details>`;
  h+=`<div class="save"><button class="btn ${edDirty?'r':'g'} w" data-act="salvarplano">${edDirty?'Salvar plano':'Plano salvo'}</button></div>`;
  return h}
 
@@ -567,7 +677,6 @@ function vAjustes(a){const p=a.plano||{},aq=aqNorm(clone((p.cfg&&p.cfg.aq)||{ser
  <div class="row"><label class="fl">Treinos por semana (meta)<input id="ameta" inputmode="numeric" value="${p.meta||5}"></label><label class="fl">Cardio por semana (min)<input id="ametc" inputmode="numeric" value="${p.metaCardio||150}"></label></div>
  <label class="fl">Fase do treino (aparece no app)<input id="afase" value="${esc(p.fase||'')}" placeholder="Ex.: Fase 1 · Adaptação"></label>
  <label class="fl">Orientações para o aluno<textarea id="aori" placeholder="Mobilidade, cardio, execução…">${esc(p.orient||'')}</textarea></label>
- <div class="card" style="background:transparent"><h3 style="font-size:20px;margin-bottom:6px">Aquecimento</h3>${aqHTML(aq)}</div>
  <label class="fl">Observações (só você vê)<textarea id="aobs">${esc(a.obs||'')}</textarea></label>
  <button class="btn r" type="submit">Salvar ajustes</button></form>
  <div class="sec"><h3>Importar histórico</h3><div class="card"><p class="sm mu" style="margin-top:0">No app antigo, vá em Plano › Backup › Copiar backup e cole aqui. Os treinos e o cardio entram no histórico deste aluno.</p><textarea id="bk" placeholder="Cole o backup aqui"></textarea><label class="sm" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="bkp" style="width:auto;min-height:0"> Usar também o plano do backup</label><button class="btn g" data-act="importar">Importar</button></div></div>
@@ -583,6 +692,7 @@ document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.tar
   f.outerHTML=`<div style="padding:6px 0"><h3 style="font-size:24px;margin-bottom:6px">✅ Conta criada!</h3><p style="margin:0 0 8px">Enviamos um e-mail de confirmação para <b>${esc(em)}</b>.</p><p class="sm mu" style="margin:0">Abra o e-mail (confira também o spam e o lixo eletrônico) e toque no link. Você volta para cá já com a conta pronta.</p></div>`;$('#cmsg').textContent='';return}
  if(f.id==='fconta'){await rpcP('prof_atualizar',{p_nome:$('#pnome').value.trim(),p_telefone:$('#ptel').value.trim()});EU.nome=$('#pnome').value.trim();EU.telefone=$('#ptel').value.trim();toast('Dados salvos.');return}
  if(f.classList.contains('fadm')){const fd=new FormData(f);const lim=String(fd.get('limite')||'').trim();await rpcP('admin_set',{p_id:f.dataset.id,p_status:fd.get('status'),p_teste_ate:fd.get('teste')?fd.get('teste')+'T23:59:59-03:00':null,p_limite:lim?Math.max(0,Math.round(num(lim))):null,p_plano:fd.get('plano'),p_obs:fd.get('obs')});const vv=String(fd.get('valor')||'').trim();await rpcP('admin_cobranca_set',{p_id:f.dataset.id,p_vencimento:fd.get('venc')||null,p_valor:vv?num(vv):null});ABREPAG=f.dataset.id;PROFS=await rpcP('admin_professores')||[];if(EU)EU=await rpcP('prof_eu');toast('Professor atualizado.');render();return}
+ if(f.id==='fprofa'){const v=anamLer(f);const fal=anamFaltando(v,FBP);if(fal.length){$('#fpmsg').textContent='Responda: '+fal.join(' / ');return}await rpcP('prof_feedback_app',{p_dados:v});try{localStorage.setItem('fbapp_ok','1')}catch(e){}toast('Avaliação enviada. Muito obrigado!');render();return}
  if(f.id==='fcfg'){const fd=new FormData(f);await rpcP('admin_config_set',{p_pix_chave:fd.get('chave'),p_pix_nome:fd.get('nome'),p_pix_cidade:fd.get('cidade'),p_whatsapp:fd.get('wa'),p_valor:num(fd.get('valor')),p_dias_aviso:Math.round(num(fd.get('aviso'))),p_bloquear:Math.round(num(fd.get('bloq')))});CFG=await rpcP('app_config')||CFG;PROFS=await rpcP('admin_professores')||[];toast('Cobrança salva.');render();return}
  if(f.classList.contains('fpag')){const fd=new FormData(f);const id=f.dataset.id;const ate=await rpcP('admin_pagar',{p_id:id,p_valor:num(fd.get('valor')),p_meses:+fd.get('meses'),p_obs:fd.get('obs')});delete PAGS[id];ABREPAG=id;PROFS=await rpcP('admin_professores')||[];toast('Pagamento registrado. Renovação em '+fmtD(ate)+'.');render();return}
  if(f.id==='flogin'){$('#lmsg').textContent='Entrando…';saveAuth(await tokenReq('password',{email:$('#lem').value.trim(),password:$('#lpw').value}));carregado=false;render();return}
@@ -591,12 +701,12 @@ document.addEventListener('submit',async ev=>{ev.preventDefault();const f=ev.tar
  if(f.id==='fanamp'){const v=anamLer(f);v._por='treinador';v._em=new Date().toISOString();const r=await api('anamneses',{method:'POST',body:{aluno_id:sel,dados:v,por:'treinador'},prefer:'return=representation'});AN.unshift(r[0]);anEdit=false;toast('Anamnese salva.');render();return}
  if(f.id==='faval'){const a=aById(sel);const m={id:'m'+Date.now().toString(36),data:$('#av_data').value||dkey(Date.now())};['peso','gord','cint','quad','braco','coxa','fc'].forEach(k=>{const v=num($('#av_'+k).value);if(v)m[k]=v});const pa=$('#av_pa').value.trim();if(pa)m.pa=pa;
   if(Object.keys(m).length<=2){toast('Preencha ao menos uma medida.');return}await patchAluno(a,{avaliacoes:(a.avaliacoes||[]).concat([m])});toast('Medida adicionada.');render();return}
- if(f.id==='faj'){const a=aById(sel);const p=clone(a.plano||{});p.meta=Math.max(1,Math.round(num($('#ameta').value)))||5;p.metaCardio=Math.max(0,Math.round(num($('#ametc').value)));p.fase=$('#afase').value.trim();p.orient=$('#aori').value;p.cfg=Object.assign({},p.cfg||{},{aq:aqLer()});
+ if(f.id==='faj'){const a=aById(sel);const p=clone(a.plano||{});p.meta=Math.max(1,Math.round(num($('#ameta').value)))||5;p.metaCardio=Math.max(0,Math.round(num($('#ametc').value)));p.fase=$('#afase').value.trim();p.orient=$('#aori').value;
   await patchAluno(a,{nome:$('#anome').value.trim()||a.nome,telefone:$('#atel').value.trim(),obs:$('#aobs').value,plano:p});ed=null;toast('Ajustes salvos.');render();return}
  }catch(e){if(f.id==='flogin')$('#lmsg').textContent=/invalid login/i.test(e.message)?'E-mail ou senha incorretos.':/not confirmed/i.test(e.message)?'Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam).':/security purposes|rate limit/i.test(e.message)?'Aguarde alguns segundos e tente de novo.':e.message;else if(f.id==='fcad'){$('#cmsg').textContent=/registered|already/i.test(e.message)?'Este e-mail já tem conta. Use Entrar.':/security purposes|after \d+ seconds/i.test(e.message)?'Aguarde alguns segundos antes de tentar de novo. Se você já tocou em Criar conta, confira seu e-mail: a conta pode já ter sido criada.':/rate limit/i.test(e.message)?'Muitos cadastros neste momento. Tente de novo daqui a alguns minutos.':/password/i.test(e.message)?'Senha fraca: use pelo menos 8 caracteres.':/invalid.*email|email.*invalid/i.test(e.message)?'E-mail inválido. Confira se digitou certo.':e.message;$('#cmsg').style.color='var(--acc)'}else if(f.id==='fnovo'&&/row-level|policy/i.test(e.message))toast('Limite de alunos do seu plano atingido. Fale com o suporte para aumentar.');else toast('Erro: '+e.message)}
 });
 document.addEventListener('click',async ev=>{
- const pvb=ev.target.closest('[data-pv]');if(pvb){if(pv==='aluno'&&edDirty&&pvb.dataset.pv!=='aluno'&&pvb.dataset.arm!=='1'){pvb.dataset.arm='1';toast('O plano tem alterações não salvas. Toque de novo para sair sem salvar.');return}pv=pvb.dataset.pv;ed=null;edDirty=false;if(pv==='admin'&&EU&&EU.admin){try{PROFS=await rpcP('admin_professores')||[]}catch(e){}}if(pv==='conta'&&auth){try{EU=await rpcP('prof_eu')}catch(e){}}render();window.scrollTo(0,0);return}
+ const pvb=ev.target.closest('[data-pv]');if(pvb){if(pv==='aluno'&&edDirty&&pvb.dataset.pv!=='aluno'&&pvb.dataset.arm!=='1'){pvb.dataset.arm='1';toast('O plano tem alterações não salvas. Toque de novo para sair sem salvar.');return}pv=pvb.dataset.pv;ed=null;edDirty=false;if(pv==='admin')FBAPP=null;if(pv==='admin'&&EU&&EU.admin){try{PROFS=await rpcP('admin_professores')||[]}catch(e){}}if(pv==='conta'&&auth){try{EU=await rpcP('prof_eu')}catch(e){}}render();window.scrollTo(0,0);return}
  const sb=ev.target.closest('[data-sub]');if(sb){sub=sb.dataset.sub;render();return}
  const b=ev.target.closest('[data-act]');if(!b)return;const act=b.dataset.act,a=aById(sel),ti=+b.dataset.t,i=+b.dataset.i;
  if(act==='tcor'){const t=temaLer();t.cor=b.dataset.c;temaSalvar(t);render();return}
@@ -612,7 +722,12 @@ document.addEventListener('click',async ev=>{
  if(act==='lmodo'){loginModo=b.dataset.m;render();return}
  if(act==='dlib'||act==='drm'){const d=DISPS.find(x=>x.aluno_id===a.id&&x.disp===b.dataset.d);if(!d)return;const q='aluno_dispositivos?aluno_id=eq.'+a.id+'&disp=eq.'+encodeURIComponent(d.disp);
   if(act==='drm'){await api(q,{method:'DELETE'});DISPS=DISPS.filter(x=>x!==d);toast('Aparelho removido. Se abrir de novo, conta como novo aparelho.')}else{await api(q,{method:'PATCH',body:{bloqueado:!d.bloqueado}});d.bloqueado=!d.bloqueado;toast(d.bloqueado?'Aparelho bloqueado.':'Aparelho liberado.')}render();return}
- if(aqClick(act,b))return;
+ if(aqClick(act,b)){if(ed&&pv==='aluno'&&sub==='plano'){ed.cfg=Object.assign({},ed.cfg||{},{aq:aqLer()});edDirty=true;const sv=document.querySelector('[data-act=salvarplano]');if(sv){sv.className='btn r w';sv.textContent='Salvar plano'}}return}
+ if(act==='calprev'||act==='calnext'){calOff+=act==='calprev'?-1:1;if(calOff>0)calOff=0;render();return}
+ if(act==='fbpedir'||act==='fbcancel'){await patchAluno(a,{feedback_pedir:act==='fbpedir',feedback_pedido_em:act==='fbpedir'?new Date().toISOString():a.feedback_pedido_em});toast(act==='fbpedir'?'Pedido enviado: o questionário aparece no app do aluno.':'Pedido cancelado.');render();return}
+ if(act==='fbtodos'){const vs=A.filter(x=>x.ativo&&!x.feedback_pedir);const now=new Date().toISOString();for(const x of vs)await patchAluno(x,{feedback_pedir:true,feedback_pedido_em:now});toast('Questionário pedido para '+vs.length+' aluno(s). Aparece no app de cada um.');render();return}
+ if(act==='abrirfb'){ev.preventDefault();sel=b.dataset.id;pv='aluno';sub='feedback';ed=null;render();window.scrollTo(0,0);return}
+ if(act==='fbapl'){const p=fbAplicar(a,b.dataset.ac);await patchAluno(a,{plano:p});ed=null;b.textContent='Aplicado ✓';b.disabled=true;toast('Plano atualizado. O aluno recebe ao abrir o app.');return}
  if(act==='pixcopiar'){const t=$('#pixc');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();document.execCommand('copy')}b.textContent='Copiado ✓';return}
  if(act==='lemfechar'){const l=$('#lembrete');if(l)l.remove();return}
  if(act==='lempagar'){const l=$('#lembrete');if(l)l.remove();pv='conta';render();window.scrollTo(0,0);return}
@@ -633,7 +748,7 @@ document.addEventListener('click',async ev=>{
  if(act==='ativo'){await patchAluno(a,{ativo:!a.ativo});render();return}
  if(act==='excluir'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Toque de novo para excluir de vez';return}await api('alunos?id=eq.'+a.id,{method:'DELETE'});A=A.filter(x=>x.id!==a.id);SES=SES.filter(s=>s.aluno_id!==a.id);pv='alunos';render();toast('Aluno excluído.');return}
  if(act==='usarmodelo'){ed=Object.assign(ed||{},{treinos:clone(MODELO.treinos)});edDirty=true;render();return}
- if(act==='salvarplano'){if(!edDirty)return;const p=Object.assign(clone(a.plano||{}),{treinos:ed.treinos});if(!p.cfg)p.cfg={aq:MODELO.cfg.aq};await patchAluno(a,{plano:p});edDirty=false;toast('Plano salvo. O aluno recebe ao abrir o app.');render();return}
+ if(act==='salvarplano'){if(!edDirty)return;const p=Object.assign(clone(a.plano||{}),{treinos:ed.treinos});p.cfg=Object.assign({},p.cfg||{},{aq:(ed.cfg&&ed.cfg.aq)||MODELO.cfg.aq});await patchAluno(a,{plano:p});edDirty=false;toast('Plano salvo. O aluno recebe ao abrir o app.');render();return}
  const T=ed&&ed.treinos[ti];
  if(act==='eup'&&i>0){[T.ex[i-1],T.ex[i]]=[T.ex[i],T.ex[i-1]];edDirty=true;render();return}
  if(act==='edn'&&i<T.ex.length-1){[T.ex[i+1],T.ex[i]]=[T.ex[i],T.ex[i+1]];edDirty=true;render();return}
@@ -654,6 +769,7 @@ document.addEventListener('input',ev=>{const el=ev.target;if(el.id==='tcorx'){te
 document.addEventListener('change',ev=>{const el=ev.target;
  if(el.id==='tcorx'){const t=temaLer();t.cor=el.value;temaSalvar(t);render();return}
  if(el.id==='tmodo'){const t=temaLer();t.modo=el.value;temaSalvar(t);render();return}
+ if(el.closest&&el.closest('.aqed')&&ed&&pv==='aluno'&&sub==='plano'){ed.cfg=Object.assign({},ed.cfg||{},{aq:aqLer()});edDirty=true;const sv=document.querySelector('[data-act=salvarplano]');if(sv){sv.className='btn r w';sv.textContent='Salvar plano'}}
  if(el.id==='aqm'){const c=document.querySelector('.aqcorpo');if(c)c.hidden=el.value==='nenhum';return}
  if(el.id==='maxdisp'){const a=aById(sel);if(a){patchAluno(a,{max_disp:+el.value}).then(()=>{toast('Limite salvo.');render()}).catch(e=>toast('Erro: '+e.message))}return}
  if(el.id==='dia'){dia=el.value||dkey(Date.now());render();return}
