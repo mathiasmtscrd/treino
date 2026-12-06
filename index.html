@@ -813,5 +813,13 @@ init();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>window.APP_VER='20261205220746';(function(){var V=window.APP_VER,feito=false;
+function ocupado(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
+async function ck(forcar){if(feito)return;try{var r=await fetch('version.json?'+Date.now(),{cache:'no-store'});var j=await r.json();if(!j.v||j.v===V)return;
+ if(!forcar&&(!document.hidden&&ocupado()))return;feito=true;
+ if('serviceWorker' in navigator){try{var rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(function(x){return x.update().catch(function(){})}))}catch(e){}}
+ location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')ck(false)});
+setInterval(function(){if(document.hidden)ck(true)},300000);setTimeout(function(){ck(false)},2500)})();</script>
 </body>
 </html>
