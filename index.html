@@ -353,7 +353,7 @@ async function initAluno(){
   S.sessions=(d.sessoes||[]).filter(x=>x&&!pend.has(x.id)).concat([...pend].map(k=>loS.get(k)).filter(Boolean));
   S.cardio=(d.cardio||[]).map(c=>Object.assign({type:'cardio'},c)).filter(x=>!pend.has(x.id)).concat([...pend].map(k=>loC.get(k)).filter(Boolean));
   const del=new Set(fila.filter(o=>o.fn==='aluno_apagar').map(o=>o.key));S.sessions=S.sessions.filter(x=>!del.has(x.id));S.cardio=S.cardio.filter(x=>!del.has(x.id));
-  lsSave();setSync(fila.length?'off':'nuvemA');render();flushFila();autoFecha();
+  lsSave();setSync(fila.length?'off':'nuvemA');render();flushFila();autoFecha();pushAtivar().then(ok=>{if(ok&&view==='plano')render()});
  }catch(e){setSync('off')}
 }
 async function init(){
@@ -561,16 +561,23 @@ let rest={end:0,tot:0,lb:'',alarm:false},ac=null;
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume()}catch(e){}}
 function beep(){try{if(!ac)return;[0,.3,.6].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=t===.6?1175:880;o.connect(g);g.connect(ac.destination);const s=ac.currentTime+t;g.gain.setValueAtTime(.3,s);g.gain.exponentialRampToValueAtTime(.001,s+.25);o.start(s);o.stop(s+.28)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,120,300,120,500])}catch(e){}}
 const temNotif=()=>'Notification' in window;
-function pedirNotif(){try{if(temNotif()&&Notification.permission==='default')Notification.requestPermission().then(()=>{if(view==='plano')render()})}catch(e){}}
+let PUSHOK=false;
+const u8=b=>{const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function pushAtivar(){try{if(!ALUNO||!SUPA||!TOKEN||bloqDisp||!temNotif()||Notification.permission!=='granted'||!('serviceWorker' in navigator)||!('PushManager' in window))return false;
+ const reg=await navigator.serviceWorker.ready;const key=await rpc('push_chave',{});if(!key)return false;
+ let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+ await rpc('aluno_push_salvar',{p_token:TOKEN,p_disp:DISP,p_sub:sub.toJSON()});PUSHOK=true;return true}catch(e){PUSHOK=false;return false}}
+function pushAgendar(seg,lb){if(!PUSHOK)return;rpc('aluno_push_agendar',{p_token:TOKEN,p_disp:DISP,p_seg:seg==null?null:Math.max(0,Math.round(seg)),p_titulo:'⏱️ Descanso acabou!',p_corpo:'Hora da próxima série 💪'+(lb?' · '+lb:'')}).catch(()=>{})}
+function pedirNotif(){try{if(temNotif()&&Notification.permission==='default')Notification.requestPermission().then(p=>{if(p==='granted')pushAtivar();if(view==='plano')render()})}catch(e){}}
 function avisoFim(){try{navigator.vibrate&&navigator.vibrate([400,150,400,150,400])}catch(e){}
- if(!document.hidden||!temNotif()||Notification.permission!=='granted')return;
+ if(PUSHOK||!document.hidden||!temNotif()||Notification.permission!=='granted')return;
  const t='⏱️ Descanso acabou!',o={body:'Hora da próxima série 💪',tag:'descanso',renotify:true,vibrate:[400,150,400],icon:'icone-192.png',badge:'icone-192.png'};
  const local=()=>{try{new Notification(t,o)}catch(e){}};
  if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(r=>r.showNotification(t,o)).catch(local);else local()}
 function vAviso(){if(!ALUNO)return"";if(!temNotif())return`<div class="card" style="margin-top:16px"><h3 style="font-size:22px;margin-bottom:4px">Aviso do descanso</h3><p class="sm mu" style="margin:0">No iPhone, o aviso só funciona com o app instalado na tela de início (Safari → Compartilhar → Adicionar à Tela de Início). Abra por lá e volte aqui para ativar.</p></div>`;
- const p=Notification.permission;return`<div class="card" style="margin-top:16px"><h3 style="font-size:22px;margin-bottom:4px">Aviso do descanso</h3><p class="sm mu" style="margin-top:0">Quando o descanso acabar e você estiver em outro app, o celular mostra uma notificação e vibra.</p>${p==='granted'?'<p style="margin:0"><b>✅ Ativado neste aparelho.</b></p><button class="btn g" data-act="testnotif" style="margin-top:10px">Testar aviso (5 s)</button>':p==='denied'?'<p class="sm" style="margin:0">As notificações foram bloqueadas. Libere nas configurações do celular: <b>Ajustes → Notificações → Treino</b> (iPhone) ou toque no cadeado ao lado do endereço no Chrome (Android).</p>':'<button class="btn r" data-act="ativnotif">Ativar aviso no celular</button>'}</div>`}
-function startRest(sec,lb){rest={end:Date.now()+sec*1000,tot:sec,lb,alarm:false};$('#rest').classList.add('on');$('#rest').classList.remove('end');tick()}
-function stopRest(){rest.end=0;$('#rest').classList.remove('on','end')}
+ const p=Notification.permission;return`<div class="card" style="margin-top:16px"><h3 style="font-size:22px;margin-bottom:4px">Aviso do descanso</h3><p class="sm mu" style="margin-top:0">Quando o descanso acabar, o celular mostra uma notificação e vibra, mesmo com a tela bloqueada ou em outro app.</p>${p==='granted'?(PUSHOK?'<p style="margin:0"><b>✅ Ativado neste aparelho, inclusive com a tela bloqueada.</b></p>':'<p style="margin:0"><b>✅ Ativado</b> <span class="sm mu">(com a tela bloqueada ainda não: abra o app com internet para concluir)</span></p>')+'<button class="btn g" data-act="testnotif" style="margin-top:10px">Testar aviso (10 s)</button>':p==='denied'?'<p class="sm" style="margin:0">As notificações foram bloqueadas. Libere nas configurações do celular: <b>Ajustes → Notificações → Treino</b> (iPhone) ou toque no cadeado ao lado do endereço no Chrome (Android).</p>':'<button class="btn r" data-act="ativnotif">Ativar aviso no celular</button>'}</div>`}
+function startRest(sec,lb){rest={end:Date.now()+sec*1000,tot:sec,lb,alarm:false};pushAgendar(sec,lb);$('#rest').classList.add('on');$('#rest').classList.remove('end');tick()}
+function stopRest(){if(rest.end&&rest.end>Date.now())pushAgendar(null);rest.end=0;$('#rest').classList.remove('on','end')}
 function tick(){
  if(S.draft&&$('#elap'))$('#elap').textContent=mmss(Math.floor((Date.now()-S.draft.ini)/1000));
  if(!rest.end)return;
@@ -638,8 +645,8 @@ document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,ti=+b.dataset.t,i=+b.dataset.i;
  if(a==='tcor'){const t=temaLer();t.cor=b.dataset.c;temaSalvar(t);render();return}
- if(a==='ativnotif'){try{Notification.requestPermission().then(()=>render())}catch(e){}return}
- if(a==='testnotif'){toast('Saia do app agora: o aviso chega em 5 segundos.');setTimeout(()=>{const h=document.hidden;if(!h){toast('⏱️ Descanso acabou! (com o app aberto, o aviso aparece aqui)');try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}}else avisoFim()},5000);return}
+ if(a==='ativnotif'){try{Notification.requestPermission().then(async p=>{if(p==='granted'){await pushAtivar()}render()})}catch(e){}return}
+ if(a==='testnotif'){if(PUSHOK){pushAgendar(10,'teste');toast('Bloqueie a tela agora: o aviso chega em uns 10 segundos.');return}toast('Saia do app agora: o aviso chega em 10 segundos.');setTimeout(()=>{if(!document.hidden){toast('⏱️ Descanso acabou! (com o app aberto, o aviso aparece aqui)');try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}}else avisoFim()},10000);return}
  if(a==='start'){pedirNotif();if(S.draft&&S.draft.treino!==b.dataset.t){if(b.dataset.arm!=='1'){b.dataset.arm='1';const sp=b.querySelector('span');if(sp)sp.textContent='Toque de novo: troca o treino aberto';else b.textContent='Toque de novo: descarta o treino em andamento';return}}
   unlock();if(S.draft&&S.draft.treino===b.dataset.t){wake();go('treino');return}iniciar(b.dataset.t);return}
  if(a==='anam'){go('anam');return}
@@ -655,7 +662,7 @@ document.addEventListener('click',ev=>{
    if(x.kg!==''&&nx>=0){for(let k=nx;k<e.sets.length;k++)if(!e.sets[k].ok&&e.sets[k].kg==='')e.sets[k].kg=x.kg}}
   agoraEnvia();render();return}
  if(a==='pip'){unlock();pipToggle();return}
- if(a==='rest+'){if(rest.end){rest.end=Math.max(rest.end,Date.now())+30000;rest.tot+=30;rest.alarm=false;$('#rest').classList.remove('end')}tick();return}
+ if(a==='rest+'){if(rest.end){rest.end=Math.max(rest.end,Date.now())+30000;rest.tot+=30;rest.alarm=false;$('#rest').classList.remove('end');pushAgendar((rest.end-Date.now())/1000,rest.lb)}tick();return}
  if(a==='rest0'){stopRest();return}
  if(a==='mob'){S.draft.mob=!S.draft.mob;saveDraft();render();return}
  if(a==='fim'){abrirFim();return}
