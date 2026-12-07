@@ -614,9 +614,10 @@ function vPlanoAluno(){
  plano().forEach((t,ti)=>{h+=`<details class="card pt"><summary>${plate(t,48)}<div style="flex:1"><b>Treino ${esc(t.id)}</b><div class="sm mu">${esc(t.nome)} · ${t.ex.length} exercícios</div></div></summary>
   <ul class="exl">${t.ex.map(e=>`<li><span>${esc(e.nome)}<br><span class="sm mu">descanso ${mmss(e.desc)}</span></span><span class="n">${e.series}×${e.reps}</span></li>`).join('')}</ul>
   <button class="btn g" data-act="copiar" data-t="${ti}">Copiar treino</button></details>`});
- h+=`<div class="sec"><h3>Gasto calórico</h3><div class="card"><div class="row"><label class="sm mu">Seu peso (kg)<input inputmode="decimal" id="cfgp" value="${String(cfg().peso).replace('.',',')}"></label><label class="sm mu">Intensidade da musculação<select id="cfgm"><option value="3.5"${cfg().met==3.5?' selected':''}>Moderada (3,5 MET)</option><option value="5"${cfg().met==5?' selected':''}>Forte (5,0 MET)</option><option value="6"${cfg().met==6?' selected':''}>Muito forte (6,0 MET)</option></select></label></div><p class="sm mu" style="margin-bottom:0">Estimativa: MET × peso × horas. Se digitar as calorias do relógio no fim do treino, o app usa esse número.</p></div></div>`+vTema()+vAviso();
+ h+=`<div class="sec"><h3>Gasto calórico</h3><div class="card"><div class="row"><label class="sm mu">Seu peso (kg)<input inputmode="decimal" id="cfgp" value="${String(cfg().peso).replace('.',',')}"></label><label class="sm mu">Intensidade da musculação<select id="cfgm"><option value="3.5"${cfg().met==3.5?' selected':''}>Moderada (3,5 MET)</option><option value="5"${cfg().met==5?' selected':''}>Forte (5,0 MET)</option><option value="6"${cfg().met==6?' selected':''}>Muito forte (6,0 MET)</option></select></label></div><p class="sm mu" style="margin-bottom:0">Estimativa: MET × peso × horas. Se digitar as calorias do relógio no fim do treino, o app usa esse número.</p></div></div>`+vAviso()+vAjudaAluno()+vTema();
  return h;
 }
+function vAjudaAluno(){return`<details class="card" style="margin-top:16px"><summary style="cursor:pointer;list-style:none"><b style="font-size:20px">📖 Como usar o app</b></summary><ul style="padding-left:20px;line-height:1.55;margin:10px 0 0"><li><b>Treinar:</b> na tela Hoje, toque em <b>Começar treino</b>. Em cada série confira a carga e as repetições e toque no <b>✓</b>. O descanso começa sozinho.</li><li><b>Aquecimento:</b> aparece antes das séries de cada exercício, com carga mais leve. Se o seu treinador deixou opcional, dá para tocar em <b>Pular aquecimento</b>.</li><li><b>Terminar:</b> toque em <b>Finalizar treino</b>, diga o esforço e salve. Se esquecer o treino aberto, ele se encerra sozinho depois de 90 minutos parado.</li><li><b>Aviso do descanso:</b> ative acima. No iPhone, instale o app na tela de início (Safari → Compartilhar → Adicionar à Tela de Início) e abra por esse ícone.</li><li><b>Sem internet:</b> pode treinar normalmente. Tudo é enviado ao seu treinador quando a internet voltar.</li><li><b>Link pessoal:</b> não repasse o seu link. Se trocar de celular, peça ao treinador para liberar o aparelho novo.</li><li><b>Evolução:</b> veja o calendário, os recordes e o gráfico de carga de cada exercício.</li></ul></details>`}
 function vPlano(){
  if(ALUNO)return vPlanoAluno();
  let h=`<p class="mu" style="margin-top:0">${esc(S.plan.fase||'')}. Edite exercícios, séries, reps, descanso e o incremento de carga usado na sugestão de progressão.</p>`;
@@ -813,7 +814,7 @@ init();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<script>window.APP_VER='20261205220746';(function(){var V=window.APP_VER,feito=false;
+<script>window.APP_VER='20261206131522';(function(){var V=window.APP_VER,feito=false;
 function ocupado(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
 async function ck(forcar){if(feito)return;try{var r=await fetch('version.json?'+Date.now(),{cache:'no-store'});var j=await r.json();if(!j.v||j.v===V)return;
  if(!forcar&&(!document.hidden&&ocupado()))return;feito=true;
