@@ -122,7 +122,7 @@ const PLANO={fase:'Fase 7 · Força Pura · Ciclo 6',cfg:{peso:118,met:3.5},trei
 {id:'B',nome:'Costas, bíceps e abdômen',cor:'#2563c9',ex:[E('b1','Remada máquina articulada pronada',2.5),E('b2','Remada baixa unilateral na polia',2.5),E('b3','Puxada neutra com triângulo',2.5),E('b4','Rosca martelo na polia com corda',2.5),E('b5','Abdominal crunch',0,4,12,60)]},
 {id:'C',nome:'Pernas',cor:'#f2b705',ex:[E('c1','Cadeira extensora',2.5),E('c2','Leg press 45° (pés baixos)',10),E('c3','Cadeira flexora',2.5),E('c4','Abdução de quadril na máquina',2.5),E('c5','Panturrilha no leg press 45°',5)]},
 {id:'D',nome:'Ombros, peito e tríceps',cor:'#1f9d55',ex:[E('d1','Desenvolvimento na máquina',2.5),E('d2','Elevação lateral com halter',1),E('d3','Crucifixo inverso no pec deck',2.5),E('d4','Crucifixo na polia alta',2.5),E('d5','Tríceps corda na polia alta',2.5)]},
-{id:'E',nome:'Costas, bíceps e abdômen',cor:'#8a8f98',ex:[E('e1','Puxada aberta com barra romana (pegada neutra)',2.5),E('e2','Puxada frontal supinada (barra anatômica)',2.5),E('e3','Remada baixa com triângulo',2.5),E('e4','Rosca direta na polia (barra V)',2.5),E('e5','Elevação de joelhos na paralela',"Captain's Chair Knee Raise",0,4,12,60)]}]};
+{id:'E',nome:'Costas, bíceps e abdômen',cor:'#8a8f98',ex:[E('e1','Puxada aberta com barra romana (pegada neutra)',2.5),E('e2','Puxada frontal supinada (barra anatômica)',2.5),E('e3','Remada baixa com triângulo',2.5),E('e4','Rosca direta na polia (barra V)',2.5),E('e5','Elevação de joelhos na paralela',0,4,12,60)]}]};
 /* ---------- anamnese (comum ao app do aluno e ao painel) ---------- */
 const ANAM=[
  {t:'Dados pessoais',f:[
@@ -810,7 +810,7 @@ document.addEventListener('change',ev=>{const el=ev.target;
 render();
 }
 </script>
-<script>window.APP_VER='20261206131522';(function(){var V=window.APP_VER,feito=false;
+<script>window.APP_VER='20261207132109';(function(){var V=window.APP_VER,feito=false;
 function ocupado(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
 async function ck(forcar){if(feito)return;try{var r=await fetch('version.json?'+Date.now(),{cache:'no-store'});var j=await r.json();if(!j.v||j.v===V)return;
  if(!forcar&&(!document.hidden&&ocupado()))return;feito=true;
