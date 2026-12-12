@@ -60,8 +60,8 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env
 header.top .t{flex:1;font-size:22px}header.top .logo{flex:none;border-radius:8px}
 .pill{font-size:13px;padding:4px 10px;border-radius:99px;border:1px solid var(--ln);white-space:nowrap}
 main{max-width:720px;margin:0 auto;padding:16px 16px calc(150px + env(safe-area-inset-bottom))}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--pn);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{min-height:58px;font-size:14px;font-weight:600;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--pn);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{min-height:58px;font-size:12.5px;font-weight:600;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 nav.tabs button[aria-current=page]{color:var(--ink)}
 nav.tabs button[aria-current=page] svg{color:var(--acc)}
 </style>
@@ -81,6 +81,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 <button data-tab="hoje"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Hoje</button>
 <button data-tab="treino"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/></svg>Treino</button>
 <button data-tab="hist"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M6 16l4-5 4 3 5-7"/></svg>Evolução</button>
+<button data-tab="saude"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11z"/></svg>Saúde</button>
 <button data-tab="plano"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Plano</button>
 </nav>
 
@@ -100,6 +101,7 @@ nav.tabs button[aria-current=page] svg{color:var(--acc)}
 .day .cd{font-size:13px;color:var(--ok);white-space:nowrap}
 .meter{height:10px;border-radius:99px;background:var(--ln);overflow:hidden;margin:6px 0 12px}
 .meter i{display:block;height:100%;background:var(--acc)}
+.sdp[hidden]{display:none!important}.sdh{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--ln)}.sdh:first-of-type{border-top:0}.sdh .t{flex:none;min-width:58px;font-size:24px}.sdh .i{flex:1;min-width:0}.sdh .i b,.sdh .i span{display:block}.sdb{display:flex;gap:4px;align-items:flex-end;height:54px;margin-top:6px}.sdb i{flex:1;background:var(--ln);border-radius:4px 4px 0 0;min-height:3px}.sdb i.ok{background:var(--ok)}.sdb i.pt{background:#3b9eff}
 .lr{display:flex;justify-content:space-between;gap:10px}.lr span{white-space:nowrap}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1 1 120px}
 details.gd summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -376,6 +378,80 @@ function fbSugestoes(v,a){if(!v)return[];const o=[],P=(a&&a.plano)||{},T=P.trein
  if(v.result==='Insatisfeito'||v.result==='Pouco')o.push({n:'💬',t:'Pouco satisfeito com os resultados: vale uma conversa.'});
  return o}
 
+/* saúde: dieta, água e lembretes (manipulados e injeções) — compartilhado entre o app e o painel */
+const SD_DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const SD_TIPOS={manipulado:['💊','Manipulado'],injecao:['💉','Injeção'],outro:['🔔','Outro']};
+const sdId=()=>Math.random().toString(36).slice(2,9);
+const sdKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function sdHora(t){const m=String(t||'').trim().toLowerCase().match(/^(\d{1,2})(?:[:h.]?(\d{2}))?h?$/);if(!m)return null;const h=+m[1],mi=m[2]?+m[2]:0;if(h>23||mi>59)return null;return String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')}
+function sdHoras(txt){const o=[];String(txt||'').split(/[,;\s]+/).forEach(x=>{const h=sdHora(x);if(h&&!o.includes(h))o.push(h)});return o.sort()}
+const sdData=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')?v:'';
+function sdNormL(x){x=x||{};return{id:x.id||sdId(),tipo:SD_TIPOS[x.tipo]?x.tipo:'manipulado',nome:String(x.nome||''),dose:String(x.dose||''),medico:String(x.medico||''),obs:String(x.obs||''),
+ perio:['diario','semanal','intervalo','mensal'].includes(x.perio)?x.perio:'diario',dias:Array.isArray(x.dias)?[...new Set(x.dias.map(Number).filter(n=>n>=0&&n<=6))].sort():[],
+ cada:Math.max(2,Math.round(+x.cada||14)),diaMes:Math.min(31,Math.max(1,Math.round(+x.diaMes||1))),
+ horarios:Array.isArray(x.horarios)?[...new Set(x.horarios.map(sdHora).filter(Boolean))].sort():[],inicio:sdData(x.inicio),fim:sdData(x.fim),ativo:x.ativo!==false}}
+function sdNorm(c){c=c||{};const a=Object.assign({meta:0,copo:250,ini:'07:00',fim:'21:00',cada:120,lembrar:true},c.agua||{});
+ a.meta=Math.max(0,Math.round(+a.meta||0));a.copo=Math.max(50,Math.round(+a.copo||250));a.cada=Math.max(30,Math.round(+a.cada||120));a.ini=sdHora(a.ini)||'07:00';a.fim=sdHora(a.fim)||'21:00';a.lembrar=a.lembrar!==false;
+ const d=Object.assign({resumo:'',obs:'',texto:'',refeicoes:[]},c.dieta||{});d.refeicoes=(Array.isArray(d.refeicoes)?d.refeicoes:[]).map(r=>({id:r.id||sdId(),hora:sdHora(r.hora)||'',nome:String(r.nome||''),itens:String(r.itens||'')}));
+ return{agua:a,dieta:d,lembretes:(Array.isArray(c.lembretes)?c.lembretes:[]).map(sdNormL)}}
+function sdDevido(l,d){if(l.ativo===false)return false;const k=sdKey(d);if(l.inicio&&k<l.inicio)return false;if(l.fim&&k>l.fim)return false;
+ if(l.perio==='diario')return true;
+ if(l.perio==='semanal')return(l.dias||[]).includes(d.getDay());
+ if(l.perio==='intervalo'){if(!l.inicio)return false;const n=Math.max(2,l.cada||14);return Math.round((new Date(k+'T12:00:00')-new Date(l.inicio+'T12:00:00'))/864e5)%n===0}
+ if(l.perio==='mensal'){const ult=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===Math.min(l.diaMes||1,ult)}
+ return false}
+function sdProx(l,de){const d=new Date(de||Date.now());d.setHours(12,0,0,0);for(let i=0;i<400;i++){if(sdDevido(l,d))return new Date(d);d.setDate(d.getDate()+1)}return null}
+function sdPerioTxt(l){if(l.perio==='diario')return'Todos os dias';
+ if(l.perio==='semanal')return l.dias.length?'Semanal · '+l.dias.map(i=>SD_DIAS[i]).join(', '):'Dias da semana (escolha os dias)';
+ if(l.perio==='intervalo')return l.cada===7?'Toda semana':l.cada===14?'A cada 14 dias (quinzenal)':'A cada '+l.cada+' dias';
+ return'Todo mês, no dia '+l.diaMes}
+const sdVol=ml=>ml>=1000?(ml/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})+' L':ml+' ml';
+
+/* ---- editor (usado pelo treinador no painel e no app pessoal) ---- */
+function sdRefRow(r){return`<div class="sdref card" style="margin:0 0 8px;padding:12px"><div class="row"><label class="fl" style="flex:0 0 110px">Hora<input type="time" class="sdrh" value="${esc(r.hora)}"></label><label class="fl">Refeição<input class="sdrn" value="${esc(r.nome)}" placeholder="Café da manhã"></label></div>
+ <label class="fl" style="margin-top:8px">O que comer<textarea class="sdri" rows="3" placeholder="Ex.: 3 ovos mexidos, 2 fatias de pão integral, 1 fruta">${esc(r.itens)}</textarea></label>
+ <button type="button" class="btn g" data-act="sdrefrm" style="margin-top:8px;color:var(--acc)">Remover refeição</button></div>`}
+function sdLemRow(l){const t=l.perio;return`<div class="sdlem card" data-id="${esc(l.id)}" style="margin:0 0 10px;padding:12px">
+ <div class="row"><label class="fl" style="flex:0 0 185px">Tipo<select class="sdlt">${Object.entries(SD_TIPOS).map(([k,v])=>`<option value="${k}"${l.tipo===k?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></label><label class="fl">Nome<input class="sdln" value="${esc(l.nome)}" placeholder="Ex.: Tirzepatida, Vitamina D, Creatina"></label></div>
+ <div class="row" style="margin-top:8px"><label class="fl">Dose / quantidade<input class="sdld" value="${esc(l.dose)}" placeholder="Ex.: 2,5 mg · 1 cápsula · 10 unidades"></label><label class="fl">Médico (opcional)<input class="sdlm" value="${esc(l.medico)}" placeholder="Quem prescreveu"></label></div>
+ <div class="row" style="margin-top:8px"><label class="fl">Repetir<select class="sdlp"><option value="diario"${t==='diario'?' selected':''}>Todos os dias</option><option value="semanal"${t==='semanal'?' selected':''}>Dias da semana (semanal)</option><option value="intervalo"${t==='intervalo'?' selected':''}>A cada N dias (ex.: 14 = quinzenal)</option><option value="mensal"${t==='mensal'?' selected':''}>Uma vez por mês</option></select></label>
+ <label class="fl">Horário(s)<input class="sdlh" value="${esc(l.horarios.join(', '))}" placeholder="08:00, 20:00"></label></div>
+ <div class="sdp sdp-semanal" style="margin-top:8px"${t==='semanal'?'':' hidden'}><span class="sm mu">Dias da semana</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${SD_DIAS.map((n,i)=>`<label style="display:flex;gap:6px;align-items:center;border:1.5px solid var(--ln);border-radius:10px;padding:8px 10px"><input type="checkbox" class="sdld7" value="${i}" style="width:20px;height:20px;min-height:0"${l.dias.includes(i)?' checked':''}>${n}</label>`).join('')}</div></div>
+ <label class="fl sdp sdp-intervalo" style="margin-top:8px;max-width:240px"${t==='intervalo'?'':' hidden'}>A cada quantos dias<input class="sdlc" inputmode="numeric" value="${l.cada}"></label>
+ <label class="fl sdp sdp-mensal" style="margin-top:8px;max-width:240px"${t==='mensal'?'':' hidden'}>Dia do mês<input class="sdlx" inputmode="numeric" value="${l.diaMes}"></label>
+ <div class="row" style="margin-top:8px"><label class="fl">Primeira dose (data)<input type="date" class="sdli" value="${esc(l.inicio)}"></label><label class="fl">Até (opcional)<input type="date" class="sdlf" value="${esc(l.fim)}"></label></div>
+ <label class="fl" style="margin-top:8px">Como usar / observações<textarea class="sdlo" rows="2" placeholder="Ex.: aplicar no abdômen, em jejum, girar o local de aplicação">${esc(l.obs)}</textarea></label>
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="sdla" style="width:20px;height:20px;min-height:0"${l.ativo?' checked':''}>Lembrete ativo</label><button type="button" class="btn g" data-act="sdlemrm" style="color:var(--acc)">Remover</button></div></div>`}
+function sdEdHTML(c){const s=sdNorm(c),a=s.agua,d=s.dieta;
+ return`<div class="sded">
+ <div class="card" style="margin-bottom:12px"><h3 style="font-size:22px;margin:0 0 4px">💧 Água</h3><p class="sm mu" style="margin:0 0 10px">O aluno marca cada copo no app e recebe um aviso no celular, mesmo com a tela bloqueada, enquanto não bater a meta. Deixe a meta em 0 para desligar.</p>
+ <div class="row"><label class="fl">Mínimo por dia (ml)<input id="sdam" inputmode="numeric" value="${a.meta||''}" placeholder="Ex.: 3000"></label><label class="fl">Tamanho do copo (ml)<input id="sdac" inputmode="numeric" value="${a.copo}"></label></div>
+ <div class="row" style="margin-top:8px"><label class="fl">Avisar a partir de<input type="time" id="sdai" value="${a.ini}"></label><label class="fl">Até<input type="time" id="sdaf" value="${a.fim}"></label><label class="fl">A cada<select id="sdae">${[[60,'1 hora'],[90,'1 h 30'],[120,'2 horas'],[150,'2 h 30'],[180,'3 horas'],[240,'4 horas']].map(([v,t])=>`<option value="${v}"${a.cada===v?' selected':''}>${t}</option>`).join('')}</select></label></div>
+ <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="sdal" style="width:20px;height:20px;min-height:0"${a.lembrar?' checked':''}>Mandar lembrete no celular</label></div>
+ <div class="card" style="margin-bottom:12px"><h3 style="font-size:22px;margin:0 0 4px">🍽️ Dieta</h3><p class="sm mu" style="margin:0 0 10px">Monte por refeição ou cole a dieta inteira em texto. O aluno vê tudo na aba Saúde.</p>
+ <label class="fl">Resumo (opcional)<input id="sddr" value="${esc(d.resumo)}" placeholder="Ex.: 2.400 kcal · 180 g de proteína"></label>
+ <div id="sdrefs" style="margin-top:10px">${d.refeicoes.map(sdRefRow).join('')}</div><button type="button" class="btn g" data-act="sdrefadd">+ Adicionar refeição</button>
+ <label class="fl" style="margin-top:10px">Ou cole a dieta em texto<textarea id="sddt" rows="4" placeholder="Se preferir, cole aqui a dieta como veio do nutricionista">${esc(d.texto)}</textarea></label>
+ <label class="fl" style="margin-top:10px">Observações da dieta<textarea id="sddo" rows="2" placeholder="Ex.: sal à vontade, evitar refrigerante">${esc(d.obs)}</textarea></label></div>
+ <div class="card"><h3 style="font-size:22px;margin:0 0 4px">💊 Manipulados e injeções</h3><p class="sm mu" style="margin:0 0 10px">Inclua só o que o médico prescreveu: nome, dose, dia e horário. O app apenas lembra; ele não indica nem ajusta medicação.</p>
+ <div id="sdlems">${s.lembretes.map(sdLemRow).join('')}</div><button type="button" class="btn g" data-act="sdlemadd">+ Adicionar lembrete</button></div></div>`}
+function sdEdLer(){const q=(r,s)=>r.querySelector(s),v=(r,s)=>(q(r,s)||{}).value||'';
+ const doc=document;const agua={meta:Math.max(0,Math.round(num(($('#sdam')||{}).value))),copo:Math.max(50,Math.round(num(($('#sdac')||{}).value))||250),ini:sdHora(($('#sdai')||{}).value)||'07:00',fim:sdHora(($('#sdaf')||{}).value)||'21:00',cada:+($('#sdae')||{}).value||120,lembrar:!!($('#sdal')||{}).checked};
+ const refeicoes=[...doc.querySelectorAll('.sdref')].map(r=>({id:sdId(),hora:sdHora(v(r,'.sdrh'))||'',nome:v(r,'.sdrn').trim(),itens:v(r,'.sdri').trim()})).filter(r=>r.nome||r.itens);
+ const dieta={resumo:(($('#sddr')||{}).value||'').trim(),texto:(($('#sddt')||{}).value||'').trim(),obs:(($('#sddo')||{}).value||'').trim(),refeicoes};
+ const lembretes=[...doc.querySelectorAll('.sdlem')].map(r=>sdNormL({id:r.dataset.id,tipo:v(r,'.sdlt'),nome:v(r,'.sdln').trim(),dose:v(r,'.sdld').trim(),medico:v(r,'.sdlm').trim(),obs:v(r,'.sdlo').trim(),perio:v(r,'.sdlp'),
+  dias:[...r.querySelectorAll('.sdld7:checked')].map(x=>+x.value),cada:num(v(r,'.sdlc')),diaMes:num(v(r,'.sdlx')),horarios:sdHoras(v(r,'.sdlh')),inicio:v(r,'.sdli'),fim:v(r,'.sdlf'),ativo:!!(q(r,'.sdla')||{}).checked})).filter(l=>l.nome);
+ return{agua,dieta,lembretes}}
+/* devolve um texto de problema, ou '' se estiver tudo certo */
+function sdEdCheca(s){for(const l of s.lembretes){if(l.ativo&&!l.horarios.length)return'Falta o horário do lembrete "'+l.nome+'" (ex.: 08:00).';if(l.ativo&&l.perio==='semanal'&&!l.dias.length)return'Escolha os dias da semana de "'+l.nome+'".';if(l.ativo&&l.perio==='intervalo'&&!l.inicio)return'Informe a data da primeira dose de "'+l.nome+'" (o intervalo conta a partir dela).'}return''}
+function sdEdClick(act,b){
+ if(act==='sdrefadd'){$('#sdrefs').insertAdjacentHTML('beforeend',sdRefRow({id:sdId(),hora:'',nome:'',itens:''}));return true}
+ if(act==='sdrefrm'){b.closest('.sdref').remove();return true}
+ if(act==='sdlemadd'){$('#sdlems').insertAdjacentHTML('beforeend',sdLemRow(sdNormL({inicio:sdKey(new Date()),horarios:['08:00']})));return true}
+ if(act==='sdlemrm'){b.closest('.sdlem').remove();return true}
+ return false}
+function sdEdChange(el){if(el.classList&&el.classList.contains('sdlp')){const r=el.closest('.sdlem');r.querySelector('.sdp-semanal').hidden=el.value!=='semanal';r.querySelector('.sdp-intervalo').hidden=el.value!=='intervalo';r.querySelector('.sdp-mensal').hidden=el.value!=='mensal'}}
+
 let view='hoje',col=null,syncMode='load';
 
 /* ---------- armazenamento ---------- */
@@ -405,7 +481,7 @@ async function flush(id){busy[id]=1;while(pend[id]){const d=pend[id].d;delete pe
 function setSync(m){syncMode=m;const el=$('#sync');el.textContent={load:'Carregando…',db:'Salvo na sua conta',nuvemA:'Enviado ao treinador',off:'Sem internet · salvo no celular',local:'Salvo só neste aparelho',err:'Erro ao salvar',lento:'Conexão lenta',cheio:'Armazenamento cheio'}[m]||m;el.style.color=m==='err'||m==='cheio'?'var(--acc)':''}
 
 async function initAluno(){
- const loc=lsLoad();if(loc){if(loc.plan)S.plan=loc.plan;S.sessions=loc.sessions||[];S.cardio=loc.cardio||[];S.draft=loc.draft||null;S.nome=loc.nome||''}
+ const loc=lsLoad();if(loc){if(loc.plan)S.plan=loc.plan;S.sessions=loc.sessions||[];S.cardio=loc.cardio||[];S.draft=loc.draft||null;S.nome=loc.nome||'';S.hab=loc.hab||{}}
  filaLoad();
  if(!TOKEN){semToken=true;setSync('local');render();return}
  if(!SUPA){setSync('local');render();return}
@@ -416,12 +492,13 @@ async function initAluno(){
   S.nome=d.nome||'';S.anamPedir=!!d.anamnese_pedir&&!fila.some(o=>o.fn==='aluno_anamnese');S.anamBase=d.anamnese||null;S.fbPedir=!!d.feedback_pedir&&!fila.some(o=>o.fn==='aluno_feedback');const meu={peso:cfg().peso,met:cfg().met};
   if(d.plano&&d.plano.treinos&&d.plano.treinos.length)S.plan=d.plano;
   S.plan.cfg=Object.assign({peso:118,met:3.5},(d.plano&&d.plano.cfg)||{},d.cfg&&d.cfg.peso?d.cfg:meu);
+  S.hab=S.hab||{};(d.habitos||[]).forEach(r=>{if(!fila.some(o=>o.key==='hab-'+r.data))S.hab[r.data]={agua:r.agua||0,doses:r.doses||{}}});
   const pend=new Set(fila.map(o=>o.key).filter(Boolean));
   const loS=new Map(S.sessions.map(x=>[x.id,x])),loC=new Map(S.cardio.map(x=>[x.id,x]));
   S.sessions=(d.sessoes||[]).filter(x=>x&&!pend.has(x.id)).concat([...pend].map(k=>loS.get(k)).filter(Boolean));
   S.cardio=(d.cardio||[]).map(c=>Object.assign({type:'cardio'},c)).filter(x=>!pend.has(x.id)).concat([...pend].map(k=>loC.get(k)).filter(Boolean));
   const del=new Set(fila.filter(o=>o.fn==='aluno_apagar').map(o=>o.key));S.sessions=S.sessions.filter(x=>!del.has(x.id));S.cardio=S.cardio.filter(x=>!del.has(x.id));
-  lsSave();setSync(fila.length?'off':'nuvemA');render();flushFila();autoFecha();pushAtivar().then(ok=>{if(ok&&view==='plano')render()});
+  lsSave();setSync(fila.length?'off':'nuvemA');render();flushFila();autoFecha();pushAtivar().then(ok=>{if(ok&&(view==='plano'||view==='saude'))render()});
  }catch(e){setSync('off')}
 }
 async function init(){
@@ -500,10 +577,53 @@ const defs=`<svg width="0" height="0" style="position:absolute"><defs><radialGra
 function render(){
  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view?'page':'false'));
  const a=$('#app');
- a.innerHTML=defs+(bloqDisp?vHoje():view==='fb'?vFb():view==='anam'?vAnam():view==='hoje'?vHoje():view==='treino'?vTreino():view==='hist'?vHist():vPlano());
- $('#ttl').textContent={fb:'Questionário',anam:'Anamnese',hoje:'Hoje',treino:S.draft?'Treino '+S.draft.treino:'Treino',hist:'Evolução',plano:'Plano'}[view];
+ a.innerHTML=defs+(bloqDisp?vHoje():view==='fb'?vFb():view==='anam'?vAnam():view==='hoje'?vHoje():view==='treino'?vTreino():view==='hist'?vHist():view==='saude'?vSaude():vPlano());
+ $('#ttl').textContent={fb:'Questionário',anam:'Anamnese',hoje:'Hoje',treino:S.draft?'Treino '+S.draft.treino:'Treino',hist:'Evolução',saude:'Saúde',plano:'Plano'}[view];
  if(view==='hist')drawChart();
 }
+
+/* ---------- saúde: água, doses e dieta ---------- */
+const habRoot=()=>ALUNO?(S.hab||(S.hab={})):(S.plan.hab||(S.plan.hab={}));
+const habDia=k=>{const r=habRoot();const h=r[k]||(r[k]={agua:0,doses:{}});if(!h.doses)h.doses={};return h};
+function habSave(k){const r=habRoot();const lim=dkey(Date.now()-30*864e5);Object.keys(r).forEach(x=>{if(x<lim)delete r[x]});
+ if(ALUNO){lsSave();const h=habDia(k);enq({fn:'aluno_habito',key:'hab-'+k,args:{p_data:k,p_agua:h.agua|0,p_doses:clone(h.doses)}})}else put('plan',{plan:S.plan})}
+const sdCfg=()=>sdNorm(S.plan.cfg);
+const sdHoje=()=>{const c=sdCfg(),d=new Date(),hb=habDia(dkey(d.getTime()));const o=[];c.lembretes.forEach(l=>{if(sdDevido(l,d))l.horarios.forEach(h=>o.push({l,h,k:l.id+'|'+h,feito:hb.doses[l.id+'|'+h]||0}))});return o.sort((a,b)=>a.h<b.h?-1:1)};
+function vSaudeMini(){if(semToken||bloqDisp||invalido)return'';const c=sdCfg(),ag=c.agua,hk=dkey(Date.now()),hb=habDia(hk),ds=sdHoje();if(!ag.meta&&!ds.length)return'';
+ const pend=ds.filter(x=>!x.feito),agora=new Date().toTimeString().slice(0,5),prox=pend.find(x=>x.h>=agora)||pend[0];
+ return`<div class="card" data-tab="saude" role="button" tabindex="0" style="cursor:pointer;margin-bottom:14px">${ag.meta?`<div class="lr"><b>💧 Água hoje</b><span class="n">${sdVol(hb.agua)} / ${sdVol(ag.meta)}</span></div><div class="meter" style="margin-bottom:${ds.length?10:0}px"><i style="width:${Math.min(100,hb.agua/ag.meta*100)}%;background:${hb.agua>=ag.meta?'var(--ok)':'#3b9eff'}"></i></div>`:''}
+ ${ds.length?`<div class="sm">${pend.length?`💊 Próximo: <b>${prox.h}</b> · ${esc(prox.l.nome)}${prox.l.dose?' '+esc(prox.l.dose):''}${pend.length>1?' <span class="mu">(+'+(pend.length-1)+' hoje)</span>':''}`:'✅ Lembretes de hoje em dia'}</div>`:''}</div>`}
+function vSaude(){
+ if(semToken||bloqDisp||invalido)return vHoje();
+ const c=sdCfg(),ag=c.agua,d=c.dieta,hk=dkey(Date.now()),hb=habDia(hk),ds=sdHoje();
+ const temDieta=d.refeicoes.length||d.texto||d.resumo||d.obs,temLem=c.lembretes.some(l=>l.ativo);
+ let h='';
+ if(ALUNO&&!ag.meta&&!temDieta&&!temLem)return`<div class="empty"><p><b>Seu treinador ainda não incluiu dieta, meta de água ou lembretes.</b></p><p>Quando ele incluir, tudo aparece aqui.</p></div>`;
+ if(ag.meta){const pct=Math.min(100,hb.agua/ag.meta*100),ok=hb.agua>=ag.meta;const dias=[];for(let i=6;i>=0;i--){const k=dkey(Date.now()-i*864e5),a=((habRoot()[k]||{}).agua)||0;dias.push({k,a})}
+  h+=`<div class="card" style="margin-bottom:14px"><div class="lr"><b style="font-size:18px">💧 Água hoje</b><span class="n" style="font-size:26px">${sdVol(hb.agua)} / ${sdVol(ag.meta)}</span></div><div class="meter"><i style="width:${pct}%;background:${ok?'var(--ok)':'#3b9eff'}"></i></div>
+  ${ok?'<p style="margin:0 0 10px"><b>Meta batida! 🎉</b></p>':`<p class="sm mu" style="margin:0 0 10px">Faltam ${sdVol(ag.meta-hb.agua)} para o mínimo do seu treinador.</p>`}
+  <div class="row"><button class="btn r" data-act="agua" data-v="${ag.copo}">+ 1 copo</button><button class="btn g" data-act="agua" data-v="${ag.copo*2}">+ 2 copos</button><button class="btn g" data-act="agua" data-v="-${ag.copo}" aria-label="Desfazer um copo">Desfazer</button></div><p class="sm mu" style="margin:8px 0 0">1 copo = ${ag.copo} ml</p>
+  <p class="sm mu" style="margin:10px 0 0">${ag.lembrar?`Aviso no celular a cada ${ag.cada>=60&&ag.cada%60===0?ag.cada/60+' h':ag.cada+' min'}, das ${ag.ini} às ${ag.fim}, até bater a meta.`:'Sem aviso automático.'}</p>
+  <div class="sdb" aria-label="Últimos 7 dias">${dias.map(x=>`<i class="${x.a>=ag.meta?'ok':'pt'}" style="height:${Math.max(6,Math.min(100,x.a/ag.meta*100))}%" title="${x.k}: ${sdVol(x.a)}"></i>`).join('')}</div><p class="sm mu" style="margin:4px 0 0">Últimos 7 dias (verde = meta batida)</p></div>`}
+ if(temLem){
+  h+=`<div class="card" style="margin-bottom:14px"><b style="font-size:18px">💊 Hoje</b>`+(ds.length?ds.map(x=>`<div class="sdh"><span class="t n">${x.h}</span><div class="i"><b>${SD_TIPOS[x.l.tipo][0]} ${esc(x.l.nome)}${x.l.dose?' · '+esc(x.l.dose):''}</b>${x.l.obs?`<span class="sm mu">${esc(x.l.obs)}</span>`:''}</div><button class="btn ${x.feito?'g':'r'}" data-act="dose" data-k="${esc(x.k)}" style="flex:none">${x.feito?'✓ '+new Date(x.feito).toTimeString().slice(0,5):'Tomei'}</button></div>`).join(''):'<p class="sm mu" style="margin:8px 0 0">Nenhum lembrete para hoje.</p>')+`<p class="sm mu" style="margin:10px 0 0">Siga sempre a orientação do seu médico. O app apenas lembra.</p></div>`;
+  h+=`<div class="card" style="margin-bottom:14px"><b style="font-size:18px">🗓️ Meus lembretes</b>`+c.lembretes.filter(l=>l.ativo).map(l=>{const nx=sdProx(l);const hoje=nx&&sdKey(nx)===dkey(Date.now());return`<div class="sdh"><div class="i"><b>${SD_TIPOS[l.tipo][0]} ${esc(l.nome)}${l.dose?' · '+esc(l.dose):''}</b><span class="sm mu">${esc(sdPerioTxt(l))} · ${l.horarios.join(', ')}</span><span class="sm mu">${nx?'Próxima: '+(hoje?'hoje':nx.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})):'Sem próxima data'}${l.medico?' · '+esc(l.medico):''}</span>${l.obs?`<span class="sm mu">${esc(l.obs)}</span>`:''}</div></div>`}).join('')+`</div>`;
+  if(ALUNO&&!PUSHOK)h+=`<div class="card" style="margin-bottom:14px"><b>🔔 Ative os avisos</b><p class="sm mu" style="margin:4px 0 10px">Para o app te lembrar da água e das doses com a tela bloqueada, ative as notificações neste aparelho. No iPhone, instale o app na tela de início antes.</p><button class="btn r w" data-act="ativnotif">Ativar avisos</button></div>`}
+ if(temDieta){
+  h+=`<div class="card" style="margin-bottom:14px"><b style="font-size:18px">🍽️ Minha dieta</b>${d.resumo?`<p style="margin:6px 0 0"><b>${esc(d.resumo)}</b></p>`:''}`+d.refeicoes.map(r=>`<div class="sdh" style="align-items:flex-start"><span class="t n">${esc(r.hora||'')}</span><div class="i"><b>${esc(r.nome)}</b><span style="white-space:pre-line">${esc(r.itens)}</span></div></div>`).join('')+(d.texto?`<p style="white-space:pre-line;margin:10px 0 0">${esc(d.texto)}</p>`:'')+(d.obs?`<p class="sm mu" style="white-space:pre-line;margin:10px 0 0">${esc(d.obs)}</p>`:'')+`</div>`}
+ if(!ALUNO)h+=`<details class="card gd" style="margin-bottom:14px"${ag.meta||temDieta||temLem?'':' open'}><summary><b>Configurar dieta, água e lembretes</b></summary><div style="margin-top:12px">${sdEdHTML(S.plan.cfg)}<button class="btn r w" data-act="sdsalvar" style="margin-top:12px">Salvar</button></div></details>`;
+ return h}
+let sdUlt='';
+function sdTick(){try{if(semToken||bloqDisp||invalido)return;const now=new Date(),hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0'),k=dkey(now.getTime());if(sdUlt===k+hm)return;sdUlt=k+hm;
+ const c=sdCfg(),hb=habDia(k),dev=c.lembretes.filter(l=>sdDevido(l,now)&&l.horarios.includes(hm)&&!hb.doses[l.id+'|'+hm]);
+ const ag=c.agua,m=now.getHours()*60+now.getMinutes(),ini=+ag.ini.slice(0,2)*60+ +ag.ini.slice(3),fim=+ag.fim.slice(0,2)*60+ +ag.fim.slice(3);
+ const bebe=ag.meta>0&&ag.lembrar&&hb.agua<ag.meta&&m>=ini&&m<=fim&&(m-ini)%ag.cada===0;
+ if(!dev.length&&!bebe)return;
+ const t=dev.map(l=>SD_TIPOS[l.tipo][0]+' '+l.nome+(l.dose?' '+l.dose:'')).concat(bebe?['💧 Hora de beber água ('+sdVol(hb.agua)+' de '+sdVol(ag.meta)+')']:[]).join(' · ');
+ if(!document.hidden){toast(t);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}if(view==='saude'||view==='hoje')render()}
+ else if(!ALUNO&&temNotif()&&Notification.permission==='granted'){try{new Notification('Treino · Saúde',{body:t,tag:'saude'})}catch(e){}}
+ }catch(e){}}
+setInterval(sdTick,15000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sdTick()});
 function go(v){view=v;try{location.hash=v}catch(e){}render();window.scrollTo(0,0)}
 
 /* calendário mensal com datas */
@@ -531,7 +651,7 @@ function vHoje(){
  const ses=S.sessions.filter(s=>ks.has(dkey(s.ini))),card=S.cardio.filter(c=>ks.has(c.data));
  const cmin=card.reduce((a,c)=>a+num(c.min),0);const wk=ses.reduce((a,s)=>a+kSes(s),0)+card.reduce((a,c)=>a+(c.kcal||kCar(num(c.min),c.tipo)),0);
  const dn=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
- let h=dm+(ALUNO&&S.fbPedir&&!S.draft?`<div class="card" style="border:2px solid var(--acc);margin-bottom:14px"><b>Seu treinador quer saber como estão os treinos.</b><p class="sm mu" style="margin:4px 0 10px">Umas perguntas rápidas para ajustar o seu treino. Leva 2 minutos.</p><button class="btn r w" data-act="fb">Responder</button></div>`:'')+(ALUNO&&S.anamPedir&&!S.draft?`<div class="card" style="border:2px solid var(--acc);margin-bottom:14px"><b>Seu treinador pediu a anamnese do mês.</b><p class="sm mu" style="margin:4px 0 10px">São perguntas rápidas sobre saúde, rotina e objetivos. Leva uns 5 minutos.</p><button class="btn r w" data-act="anam">Preencher anamnese</button></div>`:'')+(ALUNO&&S.nome?`<p class="mu" style="margin:0 0 10px">Olá, <b style="color:var(--ink)">${esc(S.nome.split(' ')[0])}</b></p>`:'');
+ let h=dm+vSaudeMini()+(ALUNO&&S.fbPedir&&!S.draft?`<div class="card" style="border:2px solid var(--acc);margin-bottom:14px"><b>Seu treinador quer saber como estão os treinos.</b><p class="sm mu" style="margin:4px 0 10px">Umas perguntas rápidas para ajustar o seu treino. Leva 2 minutos.</p><button class="btn r w" data-act="fb">Responder</button></div>`:'')+(ALUNO&&S.anamPedir&&!S.draft?`<div class="card" style="border:2px solid var(--acc);margin-bottom:14px"><b>Seu treinador pediu a anamnese do mês.</b><p class="sm mu" style="margin:4px 0 10px">São perguntas rápidas sobre saúde, rotina e objetivos. Leva uns 5 minutos.</p><button class="btn r w" data-act="anam">Preencher anamnese</button></div>`:'')+(ALUNO&&S.nome?`<p class="mu" style="margin:0 0 10px">Olá, <b style="color:var(--ink)">${esc(S.nome.split(' ')[0])}</b></p>`:'');
  if(S.draft){const t=tById(S.draft.treino)||{id:S.draft.treino,cor:'#888',nome:''};
   h+=`<div class="card hero">${plate(t)}<div><p class="mu sm" style="margin:0">Treino em andamento</p><h2>Treino ${esc(t.id)}</h2><p class="mu" style="margin:4px 0 10px">${nSets(S.draft)} de ${totSets(S.draft)} séries · começou ${new Date(S.draft.ini).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</p><button class="btn r w" data-act="cont">Continuar treino</button></div></div>`;
  }else{
@@ -728,6 +848,10 @@ document.addEventListener('click',ev=>{
  const a=b.dataset.act,ti=+b.dataset.t,i=+b.dataset.i;
  if(a==='tcor'){const t=temaLer();t.cor=b.dataset.c;temaSalvar(t);render();return}
  if(a==='calprev'||a==='calnext'){calOff+=a==='calprev'?-1:1;if(calOff>0)calOff=0;render();return}
+ if(a==='agua'){const k=dkey(Date.now()),h=habDia(k),ag=sdCfg().agua,antes=h.agua;h.agua=Math.max(0,h.agua+(+b.dataset.v||0));habSave(k);if(ag.meta&&antes<ag.meta&&h.agua>=ag.meta)toast('Meta de água batida! 🎉');render();return}
+ if(a==='dose'){const k=dkey(Date.now()),h=habDia(k);if(h.doses[b.dataset.k])delete h.doses[b.dataset.k];else h.doses[b.dataset.k]=Date.now();habSave(k);render();return}
+ if(a==='sdsalvar'){const x=sdEdLer(),er=sdEdCheca(x);if(er){toast(er);return}S.plan.cfg=Object.assign(S.plan.cfg||{},x);put('plan',{plan:S.plan});toast('Salvo.');render();return}
+ if(sdEdClick(a,b))return;
  if(a==='ativnotif'){try{Notification.requestPermission().then(async p=>{if(p==='granted'){await pushAtivar()}render()})}catch(e){}return}
  if(a==='testnotif'){if(PUSHOK){pushAgendar(10,'teste');toast('Bloqueie a tela agora: o aviso chega em uns 10 segundos.');return}toast('Saia do app agora: o aviso chega em 10 segundos.');setTimeout(()=>{if(!document.hidden){toast('⏱️ Descanso acabou! (com o app aberto, o aviso aparece aqui)');try{navigator.vibrate&&navigator.vibrate([400,150,400])}catch(e){}}else avisoFim()},10000);return}
  if(a==='start'){pedirNotif();if(S.draft&&S.draft.treino!==b.dataset.t){if(b.dataset.arm!=='1'){b.dataset.arm='1';const sp=b.querySelector('span');if(sp)sp.textContent='Toque de novo: troca o treino aberto';else b.textContent='Toque de novo: descarta o treino em andamento';return}}
@@ -790,6 +914,7 @@ document.addEventListener('change',ev=>{
  if(el.id==='tmodo'){const t=temaLer();t.modo=el.value;temaSalvar(t);render();return}
  if(isNum(el)&&el.dataset.old!==undefined&&el.value.trim()==='')el.value=el.dataset.old;
  if(el.id==='chs'){chEx=el.value;render();return}
+ if(el.closest&&el.closest('.sded')){sdEdChange(el);return}
  if(el.id==='cfgp'){const v=num(el.value);if(v>30&&v<300){cfg().peso=v;put('plan',{plan:S.plan})}return}
  if(el.closest&&el.closest('.aqed')){cfg().aq=aqLer();put('plan',{plan:S.plan});if(el.id==='aqm'){const c=document.querySelector('.aqcorpo');if(c)c.hidden=el.value==='nenhum'}return}
  if(el.id==='cfgm'){cfg().met=num(el.value);put('plan',{plan:S.plan});return}
@@ -814,7 +939,7 @@ init();
 }
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
-<script>window.APP_VER='20261207132109';(function(){var V=window.APP_VER,feito=false;
+<script>window.APP_VER='20261212191919';(function(){var V=window.APP_VER,feito=false;
 function ocupado(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
 async function ck(forcar){if(feito)return;try{var r=await fetch('version.json?'+Date.now(),{cache:'no-store'});var j=await r.json();if(!j.v||j.v===V)return;
  if(!forcar&&(!document.hidden&&ocupado()))return;feito=true;
