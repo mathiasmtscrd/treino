@@ -283,7 +283,7 @@ function sdNormL(x){x=x||{};return{id:x.id||sdId(),tipo:SD_TIPOS[x.tipo]?x.tipo:
  horarios:Array.isArray(x.horarios)?[...new Set(x.horarios.map(sdHora).filter(Boolean))].sort():[],inicio:sdData(x.inicio),fim:sdData(x.fim),ativo:x.ativo!==false}}
 function sdNorm(c){c=c||{};const a=Object.assign({meta:0,copo:250,ini:'07:00',fim:'21:00',cada:120,lembrar:true},c.agua||{});
  a.meta=Math.max(0,Math.round(+a.meta||0));a.copo=Math.max(50,Math.round(+a.copo||250));a.cada=Math.max(30,Math.round(+a.cada||120));a.ini=sdHora(a.ini)||'07:00';a.fim=sdHora(a.fim)||'21:00';a.lembrar=a.lembrar!==false;
- const d=Object.assign({resumo:'',obs:'',texto:'',refeicoes:[]},c.dieta||{});d.refeicoes=(Array.isArray(d.refeicoes)?d.refeicoes:[]).map(r=>({id:r.id||sdId(),hora:sdHora(r.hora)||'',nome:String(r.nome||''),itens:String(r.itens||'')}));
+ const d=Object.assign({resumo:'',obs:'',texto:'',kcal:0,refeicoes:[]},c.dieta||{});d.kcal=Math.max(0,Math.round(+d.kcal||0));d.refeicoes=(Array.isArray(d.refeicoes)?d.refeicoes:[]).map(r=>({id:r.id||sdId(),hora:sdHora(r.hora)||'',nome:String(r.nome||''),itens:String(r.itens||''),kcal:Math.max(0,Math.round(+r.kcal||0))}));
  return{agua:a,dieta:d,lembretes:(Array.isArray(c.lembretes)?c.lembretes:[]).map(sdNormL)}}
 function sdDevido(l,d){if(l.ativo===false)return false;const k=sdKey(d);if(l.inicio&&k<l.inicio)return false;if(l.fim&&k>l.fim)return false;
  if(l.perio==='diario')return true;
@@ -299,7 +299,7 @@ function sdPerioTxt(l){if(l.perio==='diario')return'Todos os dias';
 const sdVol=ml=>ml>=1000?(ml/1000).toLocaleString('pt-BR',{maximumFractionDigits:2})+' L':ml+' ml';
 
 /* ---- editor (usado pelo treinador no painel e no app pessoal) ---- */
-function sdRefRow(r){return`<div class="sdref card" style="margin:0 0 8px;padding:12px"><div class="row"><label class="fl" style="flex:0 0 110px">Hora<input type="time" class="sdrh" value="${esc(r.hora)}"></label><label class="fl">Refeição<input class="sdrn" value="${esc(r.nome)}" placeholder="Café da manhã"></label></div>
+function sdRefRow(r){return`<div class="sdref card" data-id="${esc(r.id)}" style="margin:0 0 8px;padding:12px"><div class="row"><label class="fl" style="flex:0 0 110px">Hora<input type="time" class="sdrh" value="${esc(r.hora)}"></label><label class="fl">Refeição<input class="sdrn" value="${esc(r.nome)}" placeholder="Café da manhã"></label><label class="fl" style="flex:0 0 110px">kcal (≈)<input class="sdrk" inputmode="numeric" value="${r.kcal||''}" placeholder="450"></label></div>
  <label class="fl" style="margin-top:8px">O que comer<textarea class="sdri" rows="3" placeholder="Ex.: 3 ovos mexidos, 2 fatias de pão integral, 1 fruta">${esc(r.itens)}</textarea></label>
  <button type="button" class="btn g" data-act="sdrefrm" style="margin-top:8px;color:var(--acc)">Remover refeição</button></div>`}
 function sdLemRow(l){const t=l.perio;return`<div class="sdlem card" data-id="${esc(l.id)}" style="margin:0 0 10px;padding:12px">
@@ -319,8 +319,8 @@ function sdEdHTML(c){const s=sdNorm(c),a=s.agua,d=s.dieta;
  <div class="row"><label class="fl">Mínimo por dia (ml)<input id="sdam" inputmode="numeric" value="${a.meta||''}" placeholder="Ex.: 3000"></label><label class="fl">Tamanho do copo (ml)<input id="sdac" inputmode="numeric" value="${a.copo}"></label></div>
  <div class="row" style="margin-top:8px"><label class="fl">Avisar a partir de<input type="time" id="sdai" value="${a.ini}"></label><label class="fl">Até<input type="time" id="sdaf" value="${a.fim}"></label><label class="fl">A cada<select id="sdae">${[[60,'1 hora'],[90,'1 h 30'],[120,'2 horas'],[150,'2 h 30'],[180,'3 horas'],[240,'4 horas']].map(([v,t])=>`<option value="${v}"${a.cada===v?' selected':''}>${t}</option>`).join('')}</select></label></div>
  <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="sdal" style="width:20px;height:20px;min-height:0"${a.lembrar?' checked':''}>Mandar lembrete no celular</label></div>
- <div class="card" style="margin-bottom:12px"><h3 style="font-size:22px;margin:0 0 4px">🍽️ Dieta</h3><p class="sm mu" style="margin:0 0 10px">Monte por refeição ou cole a dieta inteira em texto. O aluno vê tudo na aba Saúde.</p>
- <label class="fl">Resumo (opcional)<input id="sddr" value="${esc(d.resumo)}" placeholder="Ex.: 2.400 kcal · 180 g de proteína"></label>
+ <div class="card" style="margin-bottom:12px"><h3 style="font-size:22px;margin:0 0 4px">🍽️ Dieta</h3><p class="sm mu" style="margin:0 0 10px">Monte por refeição ou cole a dieta inteira em texto. O aluno vê tudo na aba Saúde e registra quanto comeu de cada refeição.</p>
+ <div class="row"><label class="fl">Resumo (opcional)<input id="sddr" value="${esc(d.resumo)}" placeholder="Ex.: 2.400 kcal · 180 g de proteína"></label><label class="fl" style="flex:0 0 170px">Meta do dia (kcal)<input id="sddk" inputmode="numeric" value="${d.kcal||''}" placeholder="Ex.: 1678"></label></div>
  <div id="sdrefs" style="margin-top:10px">${d.refeicoes.map(sdRefRow).join('')}</div><button type="button" class="btn g" data-act="sdrefadd">+ Adicionar refeição</button>
  <label class="fl" style="margin-top:10px">Ou cole a dieta em texto<textarea id="sddt" rows="4" placeholder="Se preferir, cole aqui a dieta como veio do nutricionista">${esc(d.texto)}</textarea></label>
  <label class="fl" style="margin-top:10px">Observações da dieta<textarea id="sddo" rows="2" placeholder="Ex.: sal à vontade, evitar refrigerante">${esc(d.obs)}</textarea></label></div>
@@ -328,15 +328,15 @@ function sdEdHTML(c){const s=sdNorm(c),a=s.agua,d=s.dieta;
  <div id="sdlems">${s.lembretes.map(sdLemRow).join('')}</div><button type="button" class="btn g" data-act="sdlemadd">+ Adicionar lembrete</button></div></div>`}
 function sdEdLer(){const q=(r,s)=>r.querySelector(s),v=(r,s)=>(q(r,s)||{}).value||'';
  const doc=document;const agua={meta:Math.max(0,Math.round(num(($('#sdam')||{}).value))),copo:Math.max(50,Math.round(num(($('#sdac')||{}).value))||250),ini:sdHora(($('#sdai')||{}).value)||'07:00',fim:sdHora(($('#sdaf')||{}).value)||'21:00',cada:+($('#sdae')||{}).value||120,lembrar:!!($('#sdal')||{}).checked};
- const refeicoes=[...doc.querySelectorAll('.sdref')].map(r=>({id:sdId(),hora:sdHora(v(r,'.sdrh'))||'',nome:v(r,'.sdrn').trim(),itens:v(r,'.sdri').trim()})).filter(r=>r.nome||r.itens);
- const dieta={resumo:(($('#sddr')||{}).value||'').trim(),texto:(($('#sddt')||{}).value||'').trim(),obs:(($('#sddo')||{}).value||'').trim(),refeicoes};
+ const refeicoes=[...doc.querySelectorAll('.sdref')].map(r=>({id:r.dataset.id||sdId(),hora:sdHora(v(r,'.sdrh'))||'',nome:v(r,'.sdrn').trim(),itens:v(r,'.sdri').trim(),kcal:Math.max(0,Math.round(num(v(r,'.sdrk'))))})).filter(r=>r.nome||r.itens);
+ const dieta={kcal:Math.max(0,Math.round(num(($('#sddk')||{}).value))),resumo:(($('#sddr')||{}).value||'').trim(),texto:(($('#sddt')||{}).value||'').trim(),obs:(($('#sddo')||{}).value||'').trim(),refeicoes};
  const lembretes=[...doc.querySelectorAll('.sdlem')].map(r=>sdNormL({id:r.dataset.id,tipo:v(r,'.sdlt'),nome:v(r,'.sdln').trim(),dose:v(r,'.sdld').trim(),medico:v(r,'.sdlm').trim(),obs:v(r,'.sdlo').trim(),perio:v(r,'.sdlp'),
   dias:[...r.querySelectorAll('.sdld7:checked')].map(x=>+x.value),cada:num(v(r,'.sdlc')),diaMes:num(v(r,'.sdlx')),horarios:sdHoras(v(r,'.sdlh')),inicio:v(r,'.sdli'),fim:v(r,'.sdlf'),ativo:!!(q(r,'.sdla')||{}).checked})).filter(l=>l.nome);
  return{agua,dieta,lembretes}}
 /* devolve um texto de problema, ou '' se estiver tudo certo */
 function sdEdCheca(s){for(const l of s.lembretes){if(l.ativo&&!l.horarios.length)return'Falta o horário do lembrete "'+l.nome+'" (ex.: 08:00).';if(l.ativo&&l.perio==='semanal'&&!l.dias.length)return'Escolha os dias da semana de "'+l.nome+'".';if(l.ativo&&l.perio==='intervalo'&&!l.inicio)return'Informe a data da primeira dose de "'+l.nome+'" (o intervalo conta a partir dela).'}return''}
 function sdEdClick(act,b){
- if(act==='sdrefadd'){$('#sdrefs').insertAdjacentHTML('beforeend',sdRefRow({id:sdId(),hora:'',nome:'',itens:''}));return true}
+ if(act==='sdrefadd'){$('#sdrefs').insertAdjacentHTML('beforeend',sdRefRow({id:sdId(),hora:'',nome:'',itens:'',kcal:0}));return true}
  if(act==='sdrefrm'){b.closest('.sdref').remove();return true}
  if(act==='sdlemadd'){$('#sdlems').insertAdjacentHTML('beforeend',sdLemRow(sdNormL({inicio:sdKey(new Date()),horarios:['08:00']})));return true}
  if(act==='sdlemrm'){b.closest('.sdlem').remove();return true}
@@ -791,11 +791,12 @@ function vAjustes(a){const p=a.plano||{},aq=aqNorm(clone((p.cfg&&p.cfg.aq)||{ser
 
 /* ---------- saúde do aluno: dieta, água e lembretes ---------- */
 function habResumoP(a){const c=sdNorm((a.plano&&a.plano.cfg)||{}),meta=c.agua.meta;const linhas=[];
- for(let i=0;i<7;i++){const d=new Date(Date.now()-i*864e5),k=dkey(d.getTime()),r=HAB.find(x=>x.aluno_id===a.id&&x.data===k);let prev=0,tom=0;
+ for(let i=0;i<7;i++){const d=new Date(Date.now()-i*864e5),k=dkey(d.getTime()),r=HAB.find(x=>x.aluno_id===a.id&&x.data===k);let prev=0,tom=0,kc=0;
   c.lembretes.forEach(l=>{if(sdDevido(l,d))l.horarios.forEach(h=>{prev++;if(r&&r.doses&&r.doses[l.id+'|'+h])tom++})});
-  linhas.push({k,d,agua:r?r.agua_ml:0,prev,tom})}
- if(!meta&&!linhas.some(x=>x.prev))return'';
- return`<div class="sec"><h3>Últimos 7 dias</h3><div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr class="sm mu" style="text-align:left"><th style="padding:6px 4px">Dia</th>${meta?'<th>Água</th>':''}<th>Doses tomadas</th></tr>`+linhas.map(x=>`<tr style="border-top:1px solid var(--ln)"><td style="padding:8px 4px">${x.d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</td>${meta?`<td style="color:${x.agua>=meta?'var(--ok)':x.agua?'inherit':'var(--mu)'}">${sdVol(x.agua)} / ${sdVol(meta)}</td>`:''}<td>${x.prev?`<span style="color:${x.tom>=x.prev?'var(--ok)':'inherit'}">${x.tom}/${x.prev}</span>`:'<span class="mu">—</span>'}</td></tr>`).join('')+`</table><p class="sm mu" style="margin:8px 0 0">O aluno marca no app. Se o dia estiver vazio, ele não abriu o app ou não marcou.</p></div></div>`}
+  if(r&&r.doses)Object.keys(r.doses).forEach(q=>{if(q.startsWith('r|')&&r.doses[q]&&typeof r.doses[q]==='object')kc+=+r.doses[q].k||0});
+  linhas.push({k,d,agua:r?r.agua_ml:0,prev,tom,kc})}
+ const mk=c.dieta.kcal;if(!meta&&!mk&&!linhas.some(x=>x.prev))return'';
+ return`<div class="sec"><h3>Últimos 7 dias</h3><div class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr class="sm mu" style="text-align:left"><th style="padding:6px 4px">Dia</th>${meta?'<th>Água</th>':''}${mk||linhas.some(x=>x.kc)?'<th>Calorias</th>':''}<th>Doses tomadas</th></tr>`+linhas.map(x=>`<tr style="border-top:1px solid var(--ln)"><td style="padding:8px 4px">${x.d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})}</td>${meta?`<td style="color:${x.agua>=meta?'var(--ok)':x.agua?'inherit':'var(--mu)'}">${sdVol(x.agua)} / ${sdVol(meta)}</td>`:''}${mk||linhas.some(y=>y.kc)?`<td>${x.kc?x.kc.toLocaleString('pt-BR')+(mk?' / '+mk.toLocaleString('pt-BR'):'')+' kcal':'<span class="mu">—</span>'}</td>`:''}<td>${x.prev?`<span style="color:${x.tom>=x.prev?'var(--ok)':'inherit'}">${x.tom}/${x.prev}</span>`:'<span class="mu">—</span>'}</td></tr>`).join('')+`</table><p class="sm mu" style="margin:8px 0 0">O aluno marca no app. Se o dia estiver vazio, ele não abriu o app ou não marcou.</p></div></div>`}
 function vSaudeP(a){return`<p class="sm mu" style="margin:0 0 12px">Defina a dieta, o mínimo de água e os lembretes de manipulados e injeções, conforme a orientação do médico. O aluno vê na aba <b>Saúde</b> do app e recebe avisos no celular.</p>`+habResumoP(a)+sdEdHTML((a.plano&&a.plano.cfg)||{})+`<div class="save"><button class="btn ${sdDirty?'r':'g'} w" data-act="sdsalvarp">${sdDirty?'Salvar saúde do aluno':'Salvo'}</button></div>`}
 function sdMarca(){sdDirty=true;const b=document.querySelector('[data-act=sdsalvarp]');if(b){b.className='btn r w';b.textContent='Salvar saúde do aluno'}}
 /* ---------- ações ---------- */
@@ -899,7 +900,7 @@ document.addEventListener('change',ev=>{const el=ev.target;
 render();
 }
 </script>
-<script>window.APP_VER='20261212191919';(function(){var V=window.APP_VER,feito=false;
+<script>window.APP_VER='20261212193056';(function(){var V=window.APP_VER,feito=false;
 function ocupado(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
 async function ck(forcar){if(feito)return;try{var r=await fetch('version.json?'+Date.now(),{cache:'no-store'});var j=await r.json();if(!j.v||j.v===V)return;
  if(!forcar&&(!document.hidden&&ocupado()))return;feito=true;
