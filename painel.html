@@ -300,7 +300,9 @@ const sdVol=ml=>ml>=1000?(ml/1000).toLocaleString('pt-BR',{maximumFractionDigits
 
 /* ---- editor (usado pelo treinador no painel e no app pessoal) ---- */
 function sdRefRow(r){return`<div class="sdref card" data-id="${esc(r.id)}" style="margin:0 0 8px;padding:12px"><div class="row"><label class="fl" style="flex:0 0 110px">Hora<input type="time" class="sdrh" value="${esc(r.hora)}"></label><label class="fl">Refeição<input class="sdrn" value="${esc(r.nome)}" placeholder="Café da manhã"></label><label class="fl" style="flex:0 0 110px">kcal (≈)<input class="sdrk" inputmode="numeric" value="${r.kcal||''}" placeholder="450"></label></div>
- <label class="fl" style="margin-top:8px">O que comer<textarea class="sdri" rows="3" placeholder="Ex.: 3 ovos mexidos, 2 fatias de pão integral, 1 fruta">${esc(r.itens)}</textarea></label>
+ <label class="fl" style="margin-top:8px">O que comer<textarea class="sdri" rows="5" placeholder="Uma linha por item. Separe as opções com &quot;ou&quot; e, se quiser somar calorias, ponha (kcal) depois de cada opção. Ex.:
+• Filé de frango 240 g (380 kcal) ou Atum 300 g (325 kcal)
+• Arroz 95 g (120 kcal) ou Batata doce 105 g (80 kcal)">${esc(r.itens)}</textarea></label>
  <button type="button" class="btn g" data-act="sdrefrm" style="margin-top:8px;color:var(--acc)">Remover refeição</button></div>`}
 function sdLemRow(l){const t=l.perio;return`<div class="sdlem card" data-id="${esc(l.id)}" style="margin:0 0 10px;padding:12px">
  <div class="row"><label class="fl" style="flex:0 0 185px">Tipo<select class="sdlt">${Object.entries(SD_TIPOS).map(([k,v])=>`<option value="${k}"${l.tipo===k?' selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></label><label class="fl">Nome<input class="sdln" value="${esc(l.nome)}" placeholder="Ex.: Tirzepatida, Vitamina D, Creatina"></label></div>
@@ -342,6 +344,16 @@ function sdEdClick(act,b){
  if(act==='sdlemrm'){b.closest('.sdlem').remove();return true}
  return false}
 function sdEdChange(el){if(el.classList&&el.classList.contains('sdlp')){const r=el.closest('.sdlem');r.querySelector('.sdp-semanal').hidden=el.value!=='semanal';r.querySelector('.sdp-intervalo').hidden=el.value!=='intervalo';r.querySelector('.sdp-mensal').hidden=el.value!=='mensal'}}
+
+/* itens da refeição: linhas com • viram grupos; "ou" separa as opções; "(380 kcal)" dá as calorias da opção */
+function sdItens(txt){const L=String(txt||'').split('\n').map(x=>x.trim()).filter(Boolean);const bul=/^[•\-*·]\s*/;const temB=L.some(x=>bul.test(x));const g=[],notas=[];
+ L.forEach(x=>{if(temB&&!bul.test(x)){notas.push(x);return}const t=x.replace(bul,'');const pre=t.match(/^([^:]{2,24}):\s+(.*)$/);const corpo=pre?pre[2]:t;
+  const ops=corpo.split(/\s+ou\s+/i).map(o=>{const m=o.match(/\(\s*≈?\s*(\d+)\s*kcal\s*\)/i);return{t:o.replace(/\s*\(\s*≈?\s*\d+\s*kcal\s*\)/ig,'').trim(),k:m?+m[1]:null}}).filter(o=>o.t);
+  if(ops.length)g.push({rot:pre?pre[1]:'',ops})});
+ return{g,notas}}
+function sdRefKcal(r,sel,extra){const it=sdItens(r.itens),temK=it.g.some(x=>x.ops.some(o=>o.k!=null));let k=0;
+ Object.entries(sel||{}).forEach(([gi,oi])=>{const G=it.g[+gi];if(!G)return;const o=G.ops[+oi];if(!o)return;k+=o.k!=null?o.k:(!temK&&it.g.length&&r.kcal?r.kcal/it.g.length:0)});
+ return Math.round(k+(+extra||0))}
 
 const MODELO=Object.assign(clone(PLANO),{cfg:{aq:{series:2,reps:15,desc:60,modo:'todos'}},meta:5,metaCardio:150,orient:''});
 const CORES=['#e23a2f','#2563c9','#f2b705','#1f9d55','#8a8f98','#7b3fa0','#e46b14'];
@@ -900,7 +912,7 @@ document.addEventListener('change',ev=>{const el=ev.target;
 render();
 }
 </script>
-<script>window.APP_VER='20261212193056';(function(){var V=window.APP_VER,feito=false;
+<script>window.APP_VER='20261212194059';(function(){var V=window.APP_VER,feito=false;
 function ocupado(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
 async function ck(forcar){if(feito)return;try{var r=await fetch('version.json?'+Date.now(),{cache:'no-store'});var j=await r.json();if(!j.v||j.v===V)return;
  if(!forcar&&(!document.hidden&&ocupado()))return;feito=true;
