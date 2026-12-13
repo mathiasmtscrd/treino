@@ -98,6 +98,7 @@ main{max-width:1100px;margin:0 auto;padding:6px 16px 60px}
 @keyframes pul{50%{opacity:.35}}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--ok);margin-right:6px;animation:pul 1.4s infinite}
 .sm-fig{height:170px}.tc{width:100%;border-collapse:collapse;font-size:15px}.tc th{text-align:right;font-size:13px;color:var(--mu);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--ln)}.tc th:first-child,.tc td:first-child{text-align:left}.tc td{text-align:right;padding:8px 4px;border-bottom:1px dashed var(--ln);white-space:nowrap}.tc td:first-child{white-space:normal}
 .sdp[hidden]{display:none!important}
+.lr{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
 .save{position:sticky;bottom:10px;z-index:4;margin-top:12px}
 </style>
 <header class="top"><img src="icone-192.png" width="38" height="38" alt=""><h1 id="ttl">Painel do Treinador</h1><span class="live" id="live" hidden></span><button class="btn g" id="sair" data-act="sair" style="display:none;min-height:40px">Sair</button></header>
@@ -355,6 +356,47 @@ function sdRefKcal(r,sel,extra){const it=sdItens(r.itens),temK=it.g.some(x=>x.op
  Object.entries(sel||{}).forEach(([gi,oi])=>{const G=it.g[+gi];if(!G)return;const o=G.ops[+oi];if(!o)return;k+=o.k!=null?o.k:(!temK&&it.g.length&&r.kcal?r.kcal/it.g.length:0)});
  return Math.round(k+(+extra||0))}
 
+/* fotos de avaliação: envio (câmera ou arquivo) e comparação antes/depois — app e painel */
+const FT_POSES=[['frente','Frente'],['direito','Lado direito'],['esquerdo','Lado esquerdo'],['costas','Costas']];
+let FT_NOVAS={},FTV={a:'',b:'',pose:'frente'};
+const ftN=n=>(Math.round(n*10)/10).toLocaleString('pt-BR');
+const ftD=k=>{const d=new Date(k+'T12:00:00');return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})};
+function ftComprime(file){return new Promise((ok,er)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{try{const M=900,r=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.72,d=c.toDataURL('image/jpeg',q);while(d.length>380000&&q>.35){q-=.1;d=c.toDataURL('image/jpeg',q)}ok(d)}catch(e){er(e)}};im.onerror=()=>{URL.revokeObjectURL(u);er(new Error('imagem'))};im.src=u})}
+function ftSlot(pose,nome){const d=FT_NOVAS[pose];return`<div class="ftslot" id="ftslot-${pose}" style="border:1.5px dashed var(--ln);border-radius:12px;padding:8px;text-align:center;min-width:0">
+ <b style="font-size:14px">${nome}</b>
+ <div style="aspect-ratio:3/4;margin:6px 0;border-radius:8px;background:var(--pn);display:flex;align-items:center;justify-content:center;overflow:hidden">${d?`<img src="${d}" alt="Foto ${nome}" style="width:100%;height:100%;object-fit:cover">`:'<span class="sm mu" style="padding:6px">Sem foto</span>'}</div>
+ <div style="display:flex;flex-direction:column;gap:4px"><label class="btn g" style="min-height:38px;font-size:14px;cursor:pointer">📷 Câmera<input type="file" accept="image/*" capture="environment" data-ftpose="${pose}" hidden></label><label class="btn g" style="min-height:38px;font-size:14px;cursor:pointer">🖼️ Arquivo<input type="file" accept="image/*" data-ftpose="${pose}" hidden></label>${d?`<button type="button" class="btn g" data-act="ftrm" data-pose="${pose}" style="min-height:34px;font-size:13px;color:var(--acc)">Remover</button>`:''}</div></div>`}
+function ftUpHTML(){return`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">${FT_POSES.map(([p,n])=>ftSlot(p,n)).join('')}</div><p class="sm mu" style="margin:8px 0 0">Dica: mesma luz, mesmo lugar e mesma distância em todas as avaliações, com roupa de treino. Assim a comparação fica fiel.</p>`}
+const ftTem=()=>Object.keys(FT_NOVAS).length>0;
+document.addEventListener('change',async ev=>{const el=ev.target;if(!el.matches||!el.matches('input[data-ftpose]'))return;const f=el.files&&el.files[0];if(!f)return;const p=el.dataset.ftpose,nome=(FT_POSES.find(x=>x[0]===p)||[])[1];
+ const sl=document.getElementById('ftslot-'+p);if(sl)sl.style.opacity='.5';
+ try{FT_NOVAS[p]=await ftComprime(f)}catch(e){try{toast('Não consegui abrir essa imagem. Tente outra.')}catch(_){}}
+ const s2=document.getElementById('ftslot-'+p);if(s2)s2.outerHTML=ftSlot(p,nome);el.value=''});
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act^=ft]');if(!b)return;const a=b.dataset.act;
+ if(a==='ftrm'){const p=b.dataset.pose;delete FT_NOVAS[p];const s=document.getElementById('ftslot-'+p);if(s)s.outerHTML=ftSlot(p,(FT_POSES.find(x=>x[0]===p)||[])[1]);ev.stopPropagation();return}
+ if(a==='ftpose'){FTV.pose=b.dataset.pose;ev.stopPropagation();window.ftRerender&&ftRerender();return}
+ if(a==='fttroca'){const t=FTV.a;FTV.a=FTV.b;FTV.b=t;ev.stopPropagation();window.ftRerender&&ftRerender();return}},true);
+document.addEventListener('change',ev=>{const el=ev.target;if(el.id==='fta'||el.id==='ftb'){FTV[el.id==='fta'?'a':'b']=el.value;ev.stopPropagation();window.ftRerender&&ftRerender()}},true);
+/* lista: [{data,pose,img,peso,cintura}]; ses: sessões para contar treinos entre as datas */
+function ftComparar(lista,ses){lista=lista||[];if(!lista.length)return'';
+ const datas=[...new Set(lista.map(x=>x.data))].sort();const por=k=>lista.filter(x=>x.data===k);
+ const info=k=>{const l=por(k);const pz=l.find(x=>x.peso!=null&&x.peso!=='')||{},cz=l.find(x=>x.cintura!=null&&x.cintura!=='')||{};return{peso:pz.peso!=null?+pz.peso:null,cint:cz.cintura!=null?+cz.cintura:null}};
+ if(!datas.includes(FTV.a))FTV.a=datas[0];if(!datas.includes(FTV.b))FTV.b=datas[datas.length-1];
+ const img=(k,p)=>{const f=lista.find(x=>x.data===k&&x.pose===p);return f?`<img src="${f.img}" alt="${p} em ${ftD(k)}" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;display:block">`:`<div style="aspect-ratio:3/4;border-radius:10px;background:var(--pn);display:flex;align-items:center;justify-content:center"><span class="sm mu">Sem foto</span></div>`};
+ const sel=(id,v)=>`<select id="${id}" aria-label="${id==='fta'?'Data de antes':'Data de depois'}">${datas.map(k=>`<option value="${k}"${k===v?' selected':''}>${ftD(k)}</option>`).join('')}</select>`;
+ const A=info(FTV.a),B=info(FTV.b),dias=Math.round((new Date(FTV.b)-new Date(FTV.a))/864e5);
+ const nT=(ses||[]).filter(s=>{const k=s.data||'';return k>FTV.a&&k<=FTV.b}).length;
+ const dif=(x,y,u)=>{if(x==null||y==null)return'';const d=y-x;return d===0?`<span class="mu">igual</span>`:`<b style="color:${d<0?'var(--ok)':'inherit'}">${d>0?'+':''}${ftN(d)} ${u}</b>`};
+ let linhas='';
+ if(A.peso!=null||B.peso!=null)linhas+=`<div class="lr" style="margin-top:6px"><span>Peso</span><span class="n">${A.peso!=null?ftN(A.peso):'—'} → ${B.peso!=null?ftN(B.peso):'—'} kg ${dif(A.peso,B.peso,'kg')}</span></div>`;
+ if(A.cint!=null||B.cint!=null)linhas+=`<div class="lr" style="margin-top:6px"><span>Cintura</span><span class="n">${A.cint!=null?ftN(A.cint):'—'} → ${B.cint!=null?ftN(B.cint):'—'} cm ${dif(A.cint,B.cint,'cm')}</span></div>`;
+ let msg='';if(datas.length>1&&FTV.a!==FTV.b){const dp=A.peso!=null&&B.peso!=null?B.peso-A.peso:null;msg=dp!=null&&dp<0?`Você eliminou ${ftN(-dp)} kg em ${dias} dias${nT?' e ' +nT+' treinos':''}. A mudança está aí na foto! 🔥`:nT?`${nT} treinos entre uma foto e outra. Compare os detalhes: postura, ombros, cintura. 💪`:''}
+ return`<div class="card">${datas.length>1?`<div class="row" style="align-items:flex-end"><label class="fl">Antes${sel('fta',FTV.a)}</label><button type="button" class="btn g" data-act="fttroca" aria-label="Trocar antes e depois" style="flex:none;min-height:44px">⇄</button><label class="fl">Depois${sel('ftb',FTV.b)}</label></div>`:`<p class="sm mu" style="margin:0 0 8px">Primeira avaliação: ${ftD(datas[0])}. Na próxima, aparece a comparação lado a lado.</p>`}
+ <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">${FT_POSES.map(([p,n])=>`<button type="button" class="btn ${FTV.pose===p?'r':'g'}" data-act="ftpose" data-pose="${p}" style="min-height:36px;padding:0 12px;font-size:14px">${n}</button>`).join('')}</div>
+ ${datas.length>1?`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><span class="sm mu">${ftD(FTV.a)}${A.peso!=null?' · '+ftN(A.peso)+' kg':''}</span>${img(FTV.a,FTV.pose)}</div><div><span class="sm mu">${ftD(FTV.b)}${B.peso!=null?' · '+ftN(B.peso)+' kg':''}</span>${img(FTV.b,FTV.pose)}</div></div>`:`<div style="max-width:320px">${img(datas[0],FTV.pose)}</div>`}
+ ${linhas||datas.length>1?`<div style="margin-top:10px">${datas.length>1&&FTV.a!==FTV.b?`<p class="sm mu" style="margin:0">${dias} dias entre as fotos${nT?' · '+nT+' treinos feitos':''}</p>`:''}${linhas}</div>`:''}
+ ${msg?`<p style="margin:10px 0 0"><b>${msg}</b></p>`:''}</div>`}
+
 const MODELO=Object.assign(clone(PLANO),{cfg:{aq:{series:2,reps:15,desc:60,modo:'todos'}},meta:5,metaCardio:150,orient:''});
 const CORES=['#e23a2f','#2563c9','#f2b705','#1f9d55','#8a8f98','#7b3fa0','#e46b14'];
 const C=window.SUPA_CFG||{};const U=(C.url||'').replace(/\/$/,''),K=C.key||'';
@@ -384,7 +426,7 @@ async function api(path,opt={}){await ensure();
 function toast(t){const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',4000)}
 
 /* ---------- dados ---------- */
-let HAB=[],sdDirty=false,DISPS=[],EU=null,PROFS=[],loginModo='entrar',A=[],SES=[],CAR=[],AN=[],anEdit=false,pv='hoje',sel=null,sub='resumo',dia=dkey(Date.now()),ed=null,edDirty=false,chEx=null,busca='',carregado=false;
+let FOTOS={},HAB=[],sdDirty=false,DISPS=[],EU=null,PROFS=[],loginModo='entrar',A=[],SES=[],CAR=[],AN=[],anEdit=false,pv='hoje',sel=null,sub='resumo',dia=dkey(Date.now()),ed=null,edDirty=false,chEx=null,busca='',carregado=false;
 async function carregar(){
  EU=await rpcP('prof_eu');try{CFG=await rpcP('app_config')||{}}catch(e){CFG={}}if(EU&&EU.admin){try{PROFS=await rpcP('admin_professores')||[]}catch(e){PROFS=[]}}
  if(!EU||!EU.liberado){A=[];SES=[];CAR=[];AN=[];carregado=true;return}
@@ -698,14 +740,14 @@ function vAnamP(a){
  <div class="row" style="margin-top:12px">${a.anamnese_pedir?`<a class="btn r" target="_blank" rel="noopener" href="${esc(wa(a,'Oi, '+a.nome.split(' ')[0]+'! Liberei a sua anamnese do mês. Abra o app de treino e responda, leva uns 5 minutos: '+linkDe(a)))}">Avisar no WhatsApp</a><button class="btn g" data-act="anamcancelar">Cancelar liberação</button>`:`<button class="btn r" data-act="anamliberar">Liberar para o aluno</button>`}<button class="btn g" data-act="anameditar">${anEdit?'Fechar formulário':'Preencher eu mesmo'}</button></div></div>`;
  if(anEdit)h+=`<div class="card" style="margin-top:12px"><form id="fanamp">${anamForm(u&&u.dados)}<button class="btn r w" type="submit" style="margin-top:14px">Salvar anamnese</button></form></div>`;
  if(u){const fl=anamFlags(u.dados);h+=`<div class="sec"><h3>Pontos de atenção</h3>${fl.length?fl.map(([c,t])=>`<div class="al ${c}">${esc(t)}</div>`).join(''):'<p class="mu">Nenhum ponto de atenção na última anamnese.</p>'}</div>
-  <div class="sec"><h3>Respostas de ${new Date(u.criado).toLocaleDateString('pt-BR')}</h3><div class="card">${anamResumo(u.dados)}</div></div>`;
+  ${''}<div class="sec"><h3>Respostas de ${new Date(u.criado).toLocaleDateString('pt-BR')}</h3><div class="card">${anamResumo(u.dados)}</div></div>`;
   if(ls.length>1)h+=`<div class="sec"><h3>Anamneses anteriores</h3>${ls.slice(1).map(x=>`<details class="ses"><summary><div style="flex:1"><b>${new Date(x.criado).toLocaleDateString('pt-BR')}</b><div class="sm mu">${x.por==='treinador'?'Preenchida por você':'Preenchida pelo aluno'}${x.dados.peso?' · '+esc(x.dados.peso)+' kg':''}</div></div></summary>${anamResumo(x.dados)}</details>`).join('')}</div>`}
  const av=(a.avaliacoes||[]).slice().sort((x,y)=>String(y.data).localeCompare(String(x.data)));
  const cps=[['peso','Peso (kg)'],['gord','% gordura'],['cint','Cintura (cm)'],['quad','Quadril (cm)'],['braco','Braço (cm)'],['coxa','Coxa (cm)'],['pa','Pressão'],['fc','FC repouso']];
  h+=`<div class="sec"><h3>Avaliação física</h3><div class="card"><form id="faval" class="row">${'<label class="fl">Data<input type="date" id="av_data" value="'+dkey(Date.now())+'"></label>'+cps.map(([k,l])=>`<label class="fl">${l}<input id="av_${k}" ${k==='pa'?'placeholder="12/8"':'inputmode="decimal"'}></label>`).join('')}<button class="btn g" type="submit" style="align-self:end">Adicionar medida</button></form>
  ${av.length?`<div style="overflow-x:auto;margin-top:12px"><table class="tc"><thead><tr><th>Data</th>${cps.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${av.map((m,i)=>`<tr><td>${new Date(m.data+'T12:00:00').toLocaleDateString('pt-BR')}</td>${cps.map(([k])=>`<td>${esc(typeof m[k]==='number'?fmt(m[k]):(m[k]??'—'))}</td>`).join('')}<td><button class="mini" data-act="avdel" data-i="${esc(m.id)}">Apagar</button></td></tr>`).join('')}</tbody></table></div>`:''}
  ${av.filter(m=>num(m.peso)).length>1?`<div style="margin-top:12px"><b>Peso</b><div class="fig sm-fig"><svg id="gpeso" role="img" aria-label="Evolução do peso"></svg></div></div>`:''}</div></div>`;
- return h}
+ return h+vFotosP(a)}
 function drawPeso(){const a=aById(sel);const pts=(a.avaliacoes||[]).filter(m=>num(m.peso)).sort((x,y)=>String(x.data).localeCompare(String(y.data)));if(pts.length<2)return;
  barras('gpeso',pts.map(m=>m.data.slice(8,10)+'/'+m.data.slice(5,7)),pts.map(m=>num(m.peso)),'#8a8f98',0,true)}
 function vTreinos(a){const ss=sesDe(a.id);if(!ss.length)return'<div class="empty"><p>Nenhum treino registrado ainda.</p></div>';
@@ -801,6 +843,17 @@ function vAjustes(a){const p=a.plano||{},aq=aqNorm(clone((p.cfg&&p.cfg.aq)||{ser
  <div class="sec"><button class="btn g w" data-act="excluir" style="color:var(--acc)">Excluir aluno e todo o histórico</button></div>`}
 
 
+
+/* ---------- fotos de avaliação (painel) ---------- */
+function vFotosP(a){
+ if(FOTOS[a.id]===undefined){FOTOS[a.id]=null;api('fotos?select=data,pose,img,peso,cintura&aluno_id=eq.'+a.id+'&order=data.desc&limit=80').then(r=>{FOTOS[a.id]=r||[]}).catch(()=>{FOTOS[a.id]=[]}).finally(()=>{if(pv==='aluno'&&sub==='anamnese')render()})}
+ const av=a.avaliacoes||[];if(FOTOS[a.id])FOTOS[a.id].forEach(f=>{const x=av.find(y=>y.data===f.data);if(x){if(f.peso==null&&x.peso)f.peso=num(x.peso);if(f.cintura==null&&x.cint)f.cintura=num(x.cint)}});const L=FOTOS[a.id],u=AN.find(x=>x.aluno_id===a.id),pz=u&&u.dados&&u.dados.peso?u.dados.peso:'';
+ return`<div class="sec"><h3>Fotos de evolução</h3>${L===null?'<p class="sm mu">Carregando fotos…</p>':L.length?ftComparar(L,S_(a)):'<p class="sm mu">Ainda sem fotos. O aluno pode enviar junto com a anamnese, ou você inclui abaixo.</p>'}
+ <details class="card" style="margin-top:10px"><summary><b>Incluir fotos de uma avaliação</b></summary><div style="margin-top:10px">
+ <div class="row"><label class="fl">Data<input type="date" id="ftdata" value="${dkey(Date.now())}"></label><label class="fl">Peso (kg)<input id="ftpeso" inputmode="decimal" value="${esc(String(pz).replace('.',','))}"></label><label class="fl">Cintura (cm)<input id="ftcintp" inputmode="decimal"></label></div>
+ <div style="margin-top:10px">${ftUpHTML()}</div><button class="btn r w" data-act="ftsalvarp" style="margin-top:10px">Salvar fotos</button></div></details></div>`}
+const S_=a=>SES.filter(s=>s.aluno_id===a.id).map(s=>({data:s.data||dkey(new Date(s.ini).getTime())}));
+window.ftRerender=()=>render();
 /* ---------- saúde do aluno: dieta, água e lembretes ---------- */
 function habResumoP(a){const c=sdNorm((a.plano&&a.plano.cfg)||{}),meta=c.agua.meta;const linhas=[];
  for(let i=0;i<7;i++){const d=new Date(Date.now()-i*864e5),k=dkey(d.getTime()),r=HAB.find(x=>x.aluno_id===a.id&&x.data===k);let prev=0,tom=0,kc=0;
@@ -853,6 +906,8 @@ document.addEventListener('click',async ev=>{
   if(act==='drm'){await api(q,{method:'DELETE'});DISPS=DISPS.filter(x=>x!==d);toast('Aparelho removido. Se abrir de novo, conta como novo aparelho.')}else{await api(q,{method:'PATCH',body:{bloqueado:!d.bloqueado}});d.bloqueado=!d.bloqueado;toast(d.bloqueado?'Aparelho bloqueado.':'Aparelho liberado.')}render();return}
  if(act==='ajabrir'){ev.preventDefault();pv='ajuda';render();window.scrollTo(0,0);return}
  if(act==='ajvoltar'){pv='hoje';render();return}
+ if(act==='ftsalvarp'){if(!ftTem()){toast('Escolha pelo menos uma foto.');return}const dt=$('#ftdata').value||dkey(Date.now()),pz=num($('#ftpeso').value)||null,ci=num($('#ftcintp').value)||null;b.disabled=true;b.textContent='Enviando…';
+  try{for(const [po,im] of Object.entries(FT_NOVAS))await api('fotos?on_conflict=aluno_id,data,pose',{method:'POST',body:{aluno_id:a.id,data:dt,pose:po,img:im,peso:pz,cintura:ci,por:'treinador'},prefer:'resolution=merge-duplicates'});FT_NOVAS={};FOTOS[a.id]=undefined;toast('Fotos salvas.')}catch(e){toast('Não consegui salvar as fotos. Tente de novo.')}render();return}
  if(act==='sdsalvarp'){if(!sdDirty)return;const x=sdEdLer(),er=sdEdCheca(x);if(er){toast(er);return}const p=clone(a.plano||{});p.cfg=Object.assign({},p.cfg||{},x);await patchAluno(a,{plano:p});sdDirty=false;toast('Salvo. Os avisos no celular do aluno já seguem os novos horários.');render();return}
  if(sdEdClick(act,b)){if(pv==='aluno'&&sub==='saude')sdMarca();return}
  if(aqClick(act,b)){if(ed&&pv==='aluno'&&sub==='plano'){ed.cfg=Object.assign({},ed.cfg||{},{aq:aqLer()});edDirty=true;const sv=document.querySelector('[data-act=salvarplano]');if(sv){sv.className='btn r w';sv.textContent='Salvar plano'}}return}
@@ -912,7 +967,7 @@ document.addEventListener('change',ev=>{const el=ev.target;
 render();
 }
 </script>
-<script>window.APP_VER='20261212194059';(function(){var V=window.APP_VER,feito=false;
+<script>window.APP_VER='20261212212828';(function(){var V=window.APP_VER,feito=false;
 function ocupado(){var a=document.activeElement;return a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
 async function ck(forcar){if(feito)return;try{var r=await fetch('version.json?'+Date.now(),{cache:'no-store'});var j=await r.json();if(!j.v||j.v===V)return;
  if(!forcar&&(!document.hidden&&ocupado()))return;feito=true;
